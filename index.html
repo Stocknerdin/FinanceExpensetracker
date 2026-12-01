@@ -1625,7 +1625,7 @@ window.pftTouch = matchMedia('(pointer: coarse)').matches;
       </div>
 
       <div id="gateError" class="hidden p-3 rounded bg-[#EAF1FF] border border-[#D6DFEE] text-xs text-[#0254EC] leading-relaxed"></div>
-      <div class="pft-ver">Version 82 · 1 Dec 2026</div>
+      <div class="pft-ver">Version 83 · 1 Dec 2026</div>
     </div>
   </div>
 
@@ -3132,7 +3132,7 @@ window.pftTouch = matchMedia('(pointer: coarse)').matches;
           <button onclick="resetAllData()" class="px-3 py-2 rounded border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-800 cursor-pointer">Erase all my data</button>
         </div>
       </div>
-      <div class="pft-ver">Tracker Version 82 · 1 Dec 2026</div>
+      <div class="pft-ver">Tracker Version 83 · 1 Dec 2026</div>
     </div>
   </div>
 
@@ -4290,6 +4290,10 @@ window.pftTouch = matchMedia('(pointer: coarse)').matches;
     function cardStmtFor(card, date) { return cardNextStmtSmart(card, addDaysStr(date, -1)); }     // the statement a line dated "date" would normally be on
     // A bill payment can reach the ledger twice: "Mark paid" / the bank alert (bank → card) and the card's own "payment received"
     // line (from Gmail or a card statement). Same card, same amount, within 4 days = one payment: the card-side line is left out.
+    function cardPayNear(cardId, amount, date, days = 4) {
+      return transactions.find(x => Math.abs((Number(x.amount) || 0) - amount) < 0.01 && Math.abs((new Date(x.date) - new Date(date)) / 86400000) <= days
+        && ((x.flow === 'Transfer' && x.cardId && (!cardId || x.cardId === cardId)) || (cardId && x.accountId === cardId && x.flow === 'Income' && (x.cat === 'Card Repayment' || x.sub === 'Credit Card Bill')))) || null;
+    }
     function cardPayTwins(card) {
       const isPay = x => x.cat === 'Card Repayment' || x.sub === 'Credit Card Bill';
       const bankSide = transactions.filter(x => x.cardId === card.id && x.flow === 'Transfer'), used = new Set(), out = new Set();
@@ -4362,7 +4366,7 @@ window.pftTouch = matchMedia('(pointer: coarse)').matches;
       asOf = asOf || todayStr();
       const conf = cardConfirmed(card), confOn = S => conf.find(x => x.date === S), nextS = d => cardNextStmtSmart(card, d, conf);
       const c0 = confOn(s0.date);
-      const statements = [{ date: s0.date, carried: 0, spends: Number(s0.total) || 0, total: Number(s0.total) || 0, due: (c0 && c0.due) || s0.due, paid: Number(s0.paid) || 0, anchor: true, confirmed: !!c0,
+      const statements = [{ date: s0.date, carried: 0, spends: Number(s0.total) || 0, total: c0 && c0.amount > 0 ? Number(c0.amount) : Number(s0.total) || 0, ledgerTotal: Number(s0.total) || 0, due: (c0 && c0.due) || s0.due, paid: Number(s0.paid) || 0, anchor: true, confirmed: !!c0,
         bankAmount: c0 && c0.amount > 0 ? c0.amount : (s0.sheetTotal != null && Math.abs(s0.sheetTotal - s0.total) >= 1 ? s0.sheetTotal : null), bankFrom: c0 && c0.amount > 0 ? 'bill' : 'sheet' }];
       let unbilled = s0.reanchored ? Number(s0.unbilled) || 0 : 0, cursor = s0.date;      // from the sheet: the ledger supplies the spends after the statement
       const roll = S => {
@@ -4371,7 +4375,10 @@ window.pftTouch = matchMedia('(pointer: coarse)').matches;
         const carried = Number((last.total - last.paid - last.roundOff).toFixed(2));
         const raw = Number((carried + unbilled).toFixed(2));            // negative = advance payment / credit balance, kept as credit
         const cf = confOn(S);
-        statements.push({ date: S, carried, spends: Number(unbilled.toFixed(2)), total: Math.max(0, raw), due: cardDueSmart(card, S, conf), paid: raw < 0 ? -raw : 0, confirmed: !!cf, bankAmount: cf && cf.amount > 0 ? cf.amount : null });
+        // the bill's own amount (Statement arrived / statement email) is what the bank asks for: it replaces the ledger's sum,
+        // which can miss lines or carry an old difference; the ledger figure is kept to show the gap
+        const bank = cf && cf.amount > 0 ? Number(cf.amount) : null, ledgerTotal = Math.max(0, raw);
+        statements.push({ date: S, carried, spends: Number(unbilled.toFixed(2)), total: bank != null ? bank : ledgerTotal, ledgerTotal, due: cardDueSmart(card, S, conf), paid: bank != null ? 0 : (raw < 0 ? -raw : 0), confirmed: !!cf, bankAmount: bank });
         unbilled = 0; cursor = S;
       };
       for (const e of (events || cardEvents(card, s0)).filter(x => (x.r || x.d) <= asOf)) {      // r: the day it was spent (a line billed later is already spent)
@@ -6052,6 +6059,7 @@ window.pftTouch = matchMedia('(pointer: coarse)').matches;
                 </div>
                 ${live.remaining > 0.005 ? `<div class="text-[11px] mb-3 ${stat.key === 'overdue' ? 'text-[#B91C1C]' : 'text-[#92400E]'}">Pay ${formatINR(live.remaining, 2)} by ${shortDate(live.last.due)}${live.last.due > live.nextStmt ? ' — the next statement is generated before this date, so unpaid money will be carried into it' : ''}.</div>` : ''}
                 ${live.credit > 0.005 ? `<div class="text-[11px] mb-3 text-[#0E6245]">Advance payment of ${formatINR(live.credit, 2)} will be adjusted on the next statement.</div>` : ''}
+                ${(() => { const s = cardOverpaidBill(live); return s ? `<div class="cc-overpaid text-[11px] mb-3 text-[#92400E]">You paid ${formatINR(s.paid, 2)} for the ${shortDate(s.date)} bill, but its ledger lines add up to ${formatINR(s.total, 2)}, so ${formatINR(s.paid - s.total, 2)} is being carried as credit. Was the bank’s bill ${formatINR(s.paid, 2)}? <button type="button" class="underline font-semibold" onclick="cardUsePaidAsBill('${c.id}', '${s.date}')">Yes, use ${formatINR(s.paid, 2)}</button></div>` : ''; })()}
                 ${live.last.roundOff > 0.005 ? `<div class="text-[11px] mb-3 text-[#0E6245]">Paid in full: ${formatINR(live.last.roundOff, 2)} rounded off (less than ₹1).</div>` : ''}`;
           }
           const head = live ? liveHead : hist ? `
@@ -6379,6 +6387,20 @@ window.pftTouch = matchMedia('(pointer: coarse)').matches;
       if (ym >= currentYm()) return { label: paid > 0.005 ? `Part-paid · ${formatINR(bill - paid, 2)} due` : 'Due this month', cls: mid };
       return paid > 0.005 ? { label: `Part-paid · ${formatINR(bill - paid, 2)} short`, cls: mid } : { label: '✗ Not paid', cls: bad };
     }
+    // a recent bill paid with more than its ledger lines add up to (no bank figure yet): most likely the ledger is missing lines
+    function cardOverpaidBill(live) {
+      if (!live) return null;
+      const st = live.statements, n = st.length;
+      for (let i = n - 2; i >= Math.max(0, n - 3); i--) { const s = st[i]; if (st.slice(i + 1).some(x => x.confirmed)) break; if (!s.confirmed && s.paid - s.total >= 1 && st[i + 1].carried < -0.5) return s; }   // a later bank bill already settles it
+      return null;
+    }
+    function cardUsePaidAsBill(cardId, date) {
+      const c = creditCards.find(x => x.id === cardId); if (!c) return;
+      const s = cardLive(c).statements.find(x => x.date === date); if (!s) return;
+      cardConfirmStatement(cardId, { date, due: s.due, amount: s.paid });
+      switchTab(activeTab);
+      notify(`The ${shortDate(date)} bill is now ${formatINR(s.paid, 2)} — the bank’s figure. Later bills no longer carry the difference.`);
+    }
     function cardConfirmStatement(cardId, st) {
       const c = creditCards.find(x => x.id === cardId); if (!c || !st || !st.date) return false;
       const list = cardConfirmed(c).filter(x => Math.abs((new Date(x.date) - new Date(st.date)) / 86400000) > 10);   // replaces the same bill if it was recorded with other dates
@@ -6496,7 +6518,7 @@ window.pftTouch = matchMedia('(pointer: coarse)').matches;
           </div>
           <div class="overflow-x-auto"><table class="w-full text-left border-collapse text-xs font-mono-num">
             <thead><tr class="bg-[#F4F7FD] border-b border-[#D6DFEE] text-[#393F49] font-sans font-semibold"><th class="p-2">Statement date</th><th class="p-2 text-right">Carried forward</th><th class="p-2 text-right">New spends</th><th class="p-2 text-right">Total due</th><th class="p-2">Due date</th><th class="p-2 text-right">Paid</th><th class="p-2">Status</th></tr></thead>
-            <tbody class="divide-y divide-[#E3E9F4]">${live.statements.slice().reverse().map(s => { const x = cardBillMark(s, s === live.last); return `<tr><td class="p-2 font-sans font-semibold">${shortDate(s.date)} ${s.date.slice(0, 4)}${s.anchor ? ' <span class="text-[10px] text-[#9AA1AF]">(opening figure)</span>' : s.confirmed ? ' <span class="text-[10px] text-[#0E6245]">✓ from the bill</span>' : ' <span class="text-[10px] text-[#9AA1AF]">(estimated)</span>'}</td><td class="p-2 text-right">${s.anchor ? '—' : formatINR(s.carried, 2)}</td><td class="p-2 text-right">${s.anchor ? '—' : formatINR(s.spends, 2)}</td><td class="p-2 text-right font-bold">${formatINR(s.total, 2)}${s.bankAmount != null ? `<div class="text-[10px] font-normal ${Math.abs(s.bankAmount - s.total) < 1 ? 'text-[#0E6245]' : 'text-[#B45309]'}">${s.bankFrom === 'sheet' ? 'your sheet' : 'bill'} ${formatINR(s.bankAmount, 2)}${Math.abs(s.bankAmount - s.total) < 1 ? ' ✓' : ' · ' + formatINR(Math.abs(s.bankAmount - s.total), 2) + ' different'}</div>` : ''}</td><td class="p-2">${shortDate(s.due)}</td><td class="p-2 text-right text-[#0E6245]">${formatINR(s.paid, 2)}</td><td class="p-2 font-sans"><span class="px-1.5 py-0.5 rounded border font-semibold ${x.cls}">${x.label}</span></td></tr>`; }).join('')}</tbody></table></div>`;
+            <tbody class="divide-y divide-[#E3E9F4]">${live.statements.slice().reverse().map(s => { const x = cardBillMark(s, s === live.last); return `<tr><td class="p-2 font-sans font-semibold">${shortDate(s.date)} ${s.date.slice(0, 4)}${s.anchor ? ' <span class="text-[10px] text-[#9AA1AF]">(opening figure)</span>' : s.confirmed ? ' <span class="text-[10px] text-[#0E6245]">✓ from the bill</span>' : ' <span class="text-[10px] text-[#9AA1AF]">(estimated)</span>'}</td><td class="p-2 text-right">${s.anchor ? '—' : formatINR(s.carried, 2)}</td><td class="p-2 text-right">${s.anchor ? '—' : formatINR(s.spends, 2)}</td><td class="p-2 text-right font-bold">${formatINR(s.total, 2)}${s.bankAmount != null ? `<div class="text-[10px] font-normal ${Math.abs(s.bankAmount - s.total) < 1 ? 'text-[#0E6245]' : 'text-[#B45309]'}">${s.bankFrom === 'sheet' ? 'your sheet' : 'bank bill'} ${formatINR(s.bankAmount, 2)}${Math.abs(s.bankAmount - s.total) < 1 ? ' ✓' : ' · ' + formatINR(Math.abs(s.bankAmount - s.total), 2) + ' different'}</div>` : ''}${s.bankAmount != null && s.ledgerTotal != null && Math.abs(s.bankAmount - s.ledgerTotal) >= 1 ? `<div class="text-[10px] font-normal text-[#717783]">ledger lines ${formatINR(s.ledgerTotal, 2)} (${s.bankAmount > s.ledgerTotal ? 'bank has ' + formatINR(s.bankAmount - s.ledgerTotal, 2) + ' more' : 'ledger has ' + formatINR(s.ledgerTotal - s.bankAmount, 2) + ' more'})</div>` : ''}</td><td class="p-2">${shortDate(s.due)}</td><td class="p-2 text-right text-[#0E6245]">${formatINR(s.paid, 2)}</td><td class="p-2 font-sans"><span class="px-1.5 py-0.5 rounded border font-semibold ${x.cls}">${x.label}</span></td></tr>`; }).join('')}</tbody></table></div>`;
       } else html += '<p class="text-xs text-[#393F49]">Set the statement and due dates in Rename / Edit to start tracking statements.</p>';
       const months = Object.keys(statementHistory).filter(m => ((statementHistory[m] || {}).cards || {})[c.id]).sort().reverse();
       if (months.length) {
@@ -6600,6 +6622,8 @@ window.pftTouch = matchMedia('(pointer: coarse)').matches;
       if (!card) return;
       if (!bank) { notify('Choose the bank account the payment is made from.', 'error'); return; }
       if (!(payAmt > 0)) { notify('Enter a payment amount greater than 0.', 'error'); return; }
+      const same = cardPayNear(card.id, payAmt, date);
+      if (same && !confirm(`A payment of ${formatINR(payAmt, 2)} to ${card.name} on ${shortDate(same.date)} is already in your ledger (${same.remarks || same.sub}).\n\nRecord another payment anyway?`)) return;
 
       // One ledger entry: debits the bank account and credits (reduces) the card's bill.
       transactions.unshift({
@@ -8011,9 +8035,10 @@ window.pftTouch = matchMedia('(pointer: coarse)').matches;
         if (isCard && flow === 'Transfer') { stat.cardPayments++; continue; }
         const key = `${date}|${Math.round(amount * 100)}`;
         const nth = (seenInFile.get(key) || 0) + 1; seenInFile.set(key, nth);
-        const isDup = nth <= (existing.get(key) || 0);
+        let isDup = nth <= (existing.get(key) || 0);
+        let mt = isDup ? existingTx.get(key) : null;
+        if (!isDup && flow === 'Transfer' && rule.sub === 'Credit Card Bill') { const near = cardPayNear(cardId, amount, date); if (near) { isDup = true; mt = near; } }   // already recorded with "Mark paid" a few days apart
         if (isDup) stat.dupes++;
-        const mt = isDup ? existingTx.get(key) : null;
         rows.push({ date, desc, amount, flow, sub: rule.sub, cat: isRefundSub(rule.sub) ? lastRefundCat() : rule.cat, cardId, check: chk, dup: isDup, match: mt ? `${mt.sub}${mt.remarks ? ' · ' + String(mt.remarks).slice(0, 40) : ''}` : '' });
       }
       return { rows, stat, isCard };
@@ -8397,7 +8422,8 @@ window.pftTouch = matchMedia('(pointer: coarse)').matches;
         }
         const r = gmPlanRow(p, accId);
         if (r.skip) { skipped.push(Object.assign(base, { why: r.skip, mail: text.slice(0, 1500), p, accId })); return; }
-        const m = gmLedgerMatch(msg.id, r.date, r.amount);
+        let m = gmLedgerMatch(msg.id, r.date, r.amount);
+        if (!m && r.sub === 'Credit Card Bill') { const near = cardPayNear(r.cardId || '', r.amount, r.date); if (near) m = { t: near, why: 'this card payment is already recorded' }; }
         if (m) { r.dup = true; r.match = `${m.t.sub} · ${getAccountShortBadge(m.t.accountId).label || m.t.accountId} (${m.why})`; }
         rows.push(Object.assign(base, r, { accId, include: !r.dup && !!accId, sentence: p.sentence, last4: p.last4, mail: text.slice(0, 1500) }));
       });
@@ -10720,6 +10746,15 @@ window.pftTouch = matchMedia('(pointer: coarse)').matches;
     }
     // your car loan terms (26 Nov 2026): ₹10,34,000 taken 12 Aug 2026 at 7.65% for 84 months, EMI ₹15,936; 7.9% from 8 Oct 2026
     // (first charged in the November EMI); statement balance ₹10,04,941.05 in Nov 2026. Filled in once.
+    function pftFixHsbcNovBill() {                       // HSBC's 1 Nov 2026 bill was ₹18,905.13 (paid exactly that on 12 Nov; your sheet's remaining due)
+      const c = creditCards.find(x => x.id === 'HSBC_CARD');
+      if (!c || !c.stmt || c.billFixNov2026) return false;
+      const paid = transactions.some(x => x.cardId === 'HSBC_CARD' && x.flow === 'Transfer' && x.date === '2026-11-12' && Math.abs(x.amount - 18905.13) < 0.01);
+      if (!paid) return false;
+      c.billFixNov2026 = true;                           // once only: a bill you remove later stays removed
+      if (!cardConfirmed(c).some(x => Math.abs((new Date(x.date) - new Date('2026-11-01')) / 86400000) <= 10)) c.stmts = (Array.isArray(c.stmts) ? c.stmts : []).concat([{ date: '2026-11-01', due: '2026-11-20', amount: 18905.13, src: 'you' }]);
+      return true;
+    }
     function pftFixCarLoanTerms() {
       const it = recurringItems.find(x => x.id === 'EMI_CAR');
       if (!it || it.type !== 'EMI & Loan' || it.loanAmount || it.termsSet2611) return false;
@@ -10729,7 +10764,7 @@ window.pftTouch = matchMedia('(pointer: coarse)').matches;
     }
     function pftAfterDataApplied() {
       ['theme', 'fixes', 'taxCategoryDone'].forEach(k => { delete appSettings[k]; });      // settings older versions kept and nothing reads now
-      const fixed = pftFixAxisMay2022() | pftFix2021CardSigns() | pftFixNov2026Banks() | pftFixAxisTransferIn() | pftFixCarEmiNov2026() | pftFixCarLoanTerms();
+      const fixed = pftFixAxisMay2022() | pftFix2021CardSigns() | pftFixNov2026Banks() | pftFixAxisTransferIn() | pftFixCarEmiNov2026() | pftFixCarLoanTerms() | pftFixHsbcNovBill();
       ['ledgerCatFilter', 'ledgerAccFilter'].forEach(id => { const el = document.getElementById(id); if (el) delete el.dataset.init; });
       syncForecastInputs();
       populateForecasterMonths();
