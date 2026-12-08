@@ -11,7 +11,7 @@
       if (m === 'light') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#F3F5FB'); })();</script>
   <meta name="referrer" content="no-referrer" />
   <!-- Only this page, Google sign-in, the Google Drive API and Google Fonts may be contacted. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ 'wasm-unsafe-eval'; worker-src blob: 'self'; manifest-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data: https://*.googleusercontent.com; connect-src https://www.googleapis.com https://accounts.google.com/gsi/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/; frame-src https://accounts.google.com/gsi/; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ 'wasm-unsafe-eval'; worker-src blob: 'self'; manifest-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data: https://*.googleusercontent.com; connect-src https://portfolio-ledger-ag2p.onrender.com https://www.googleapis.com https://accounts.google.com/gsi/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/; frame-src https://accounts.google.com/gsi/; base-uri 'none'; form-action 'none'" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Finance" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -1625,7 +1625,7 @@ window.pftTouch = matchMedia('(pointer: coarse)').matches;
       </div>
 
       <div id="gateError" class="hidden p-3 rounded bg-[#EAF1FF] border border-[#D6DFEE] text-xs text-[#0254EC] leading-relaxed"></div>
-      <div class="pft-ver">Version 83 · 1 Dec 2026</div>
+      <div class="pft-ver">Version 84 · 8 Dec 2026</div>
     </div>
   </div>
 
@@ -2311,6 +2311,9 @@ window.pftTouch = matchMedia('(pointer: coarse)').matches;
         <div id="seg-bs-manual-inv" class="pt-4 space-y-4">
           <div id="bsInvClassCards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3"></div>
 
+          <!-- Figures from the Portfolio Ledger app -->
+          <div id="plBar" class="reckoner-subcard p-3.5 flex flex-wrap items-center gap-3"></div>
+
           <!-- Excel upload + downloadable template -->
           <div id="invXlBar" class="reckoner-subcard p-3.5 flex flex-wrap items-center gap-3">
             <div class="xi-bar-text">
@@ -2617,6 +2620,26 @@ window.pftTouch = matchMedia('(pointer: coarse)').matches;
   </div>
 
   <!-- UPLOAD INVESTMENTS FROM EXCEL / CSV -->
+  <div id="plModal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4">
+    <div class="reckoner-card max-w-4xl w-full p-6 xi-card">
+      <div class="flex items-center justify-between border-b border-[#D6DFEE] pb-3">
+        <h3 class="font-serif-editorial text-xl font-bold text-[#25242F]">Investments from Portfolio Ledger</h3>
+        <button onclick="closeModal('plModal')" aria-label="Close" class="text-lg font-bold text-[#717783] hover:text-[#25242F] cursor-pointer">✕</button>
+      </div>
+      <div class="xi-body">
+        <p class="text-xs text-[#393F49]">In Portfolio Ledger open <strong>My Account → Expense tracker → Connect</strong>, copy the key and paste it here.</p>
+        <div class="flex flex-wrap gap-2 items-center"><input type="password" id="plKey" autocomplete="off" spellcheck="false" placeholder="Key" aria-label="Key from Portfolio Ledger" class="px-3 py-1.5 rounded border border-[#D6DFEE] bg-white text-xs" style="flex:1 1 220px;min-width:0" />
+          <button type="button" id="plCheckBtn" onclick="plCheck()" class="px-4 py-2 rounded bg-[#01123F] text-white text-xs font-semibold cursor-pointer">Check</button></div>
+        <div id="plPlan" class="space-y-3" role="status"></div>
+        <div id="plOffBtn" class="hidden flex flex-wrap items-center gap-3 text-xs"><button type="button" onclick="plOff()" class="px-3 py-1.5 rounded bg-rose-50 text-rose-800 text-[11px] font-semibold cursor-pointer">Disconnect</button><label><input type="checkbox" id="plBackChk" /> and bring back the figures from before</label></div>
+      </div>
+      <div class="flex items-center justify-end gap-2 pt-3 border-t border-[#D6DFEE]">
+        <button onclick="closeModal('plModal')" class="px-4 py-2 rounded border border-[#D6DFEE] text-xs font-semibold cursor-pointer">Cancel</button>
+        <button id="plApplyBtn" onclick="plConnect()" disabled class="px-4 py-2 rounded bg-[#0254EC] text-white text-xs font-semibold cursor-pointer">Use these figures</button>
+      </div>
+    </div>
+  </div>
+
   <div id="invImportModal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4">
     <div class="reckoner-card max-w-4xl w-full p-6 xi-card">
       <div class="flex items-center justify-between border-b border-[#D6DFEE] pb-3">
@@ -3132,7 +3155,7 @@ window.pftTouch = matchMedia('(pointer: coarse)').matches;
           <button onclick="resetAllData()" class="px-3 py-2 rounded border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-800 cursor-pointer">Erase all my data</button>
         </div>
       </div>
-      <div class="pft-ver">Tracker Version 83 · 1 Dec 2026</div>
+      <div class="pft-ver">Tracker Version 84 · 8 Dec 2026</div>
     </div>
   </div>
 
@@ -4523,8 +4546,8 @@ window.pftTouch = matchMedia('(pointer: coarse)').matches;
       const invRows = manualInvestments.map(i => {
         const e = invValueAt(i, ym);
         return `<tr><td class="p-2 font-semibold text-[#25242F]">${i.name}</td>
-          <td class="p-2 text-right"><input type="number" class="${inp}" value="${e.cost}" onchange="setAssetMonthValue('inv','${i.id}','cost',this.value)" /></td>
-          <td class="p-2 text-right"><input type="number" class="${inp} font-bold" value="${e.value}" onchange="setAssetMonthValue('inv','${i.id}','value',this.value)" /></td>
+          <td class="p-2 text-right"><input type="number" class="${inp}" value="${e.cost}" ${plRow(i.id) ? 'readonly title="From Portfolio Ledger"' : ''} onchange="setAssetMonthValue('inv','${i.id}','cost',this.value)" /></td>
+          <td class="p-2 text-right"><input type="number" class="${inp} font-bold" value="${e.value}" ${plRow(i.id) ? 'readonly title="From Portfolio Ledger"' : ''} onchange="setAssetMonthValue('inv','${i.id}','value',this.value)" /></td>
           <td class="p-2">${note(e)}</td></tr>`;
       }).join('');
       const otherRows = otherAssets.map(a => {
@@ -9040,6 +9063,7 @@ window.pftTouch = matchMedia('(pointer: coarse)').matches;
         }).join('');
       }
 
+      renderLedgerBar();
       // Render Manual Investments Editable Table
       const invTbody = document.getElementById('manualInvestmentsTableBody');
       if (invTbody) {
@@ -9049,7 +9073,7 @@ window.pftTouch = matchMedia('(pointer: coarse)').matches;
           return `
             <tr class="hover:bg-[#F4F7FD]/70">
               <td class="p-2.5">
-                <select onchange="updateManualInvField(${idx}, 'cat', this.value)" class="px-2 py-1 rounded border border-[#D6DFEE] bg-[#F4F7FD] text-xs font-semibold text-[#01123F]">
+                <select ${plRow(inv.id) ? 'disabled' : ''} onchange="updateManualInvField(${idx}, 'cat', this.value)" class="px-2 py-1 rounded border border-[#D6DFEE] bg-[#F4F7FD] text-xs font-semibold text-[#01123F]">
                   <option value="Stocks" ${inv.cat === 'Stocks' ? 'selected' : ''}>Stocks</option>
                   <option value="MF" ${inv.cat === 'MF' ? 'selected' : ''}>MF</option>
                   <option value="Bonds" ${inv.cat === 'Bonds' ? 'selected' : ''}>Bonds</option>
@@ -9063,16 +9087,16 @@ window.pftTouch = matchMedia('(pointer: coarse)').matches;
               </td>
               <td class="p-2.5 text-[#717783]">${inv.notes || ''}</td>
               <td class="p-2.5 text-right">
-                <input type="number" value="${inv.cost}" onchange="updateManualInvField(${idx}, 'cost', this.value)" class="px-2 py-1 rounded border border-[#D6DFEE] bg-white font-mono-num text-xs text-right w-28" />
+                <input type="number" value="${inv.cost}" ${plRow(inv.id) ? 'readonly title="From Portfolio Ledger"' : ''} onchange="updateManualInvField(${idx}, 'cost', this.value)" class="px-2 py-1 rounded border border-[#D6DFEE] bg-white font-mono-num text-xs text-right w-28" />
               </td>
               <td class="p-2.5 text-right">
-                <input type="number" value="${inv.value}" onchange="updateManualInvField(${idx}, 'value', this.value)" class="px-2 py-1 rounded border border-[#01123F] bg-white font-mono-num text-xs font-bold text-[#01123F] text-right w-28" />
+                <input type="number" value="${inv.value}" ${plRow(inv.id) ? 'readonly title="From Portfolio Ledger"' : ''} onchange="updateManualInvField(${idx}, 'value', this.value)" class="px-2 py-1 rounded border border-[#01123F] bg-white font-mono-num text-xs font-bold text-[#01123F] text-right w-28" />
               </td>
               <td class="p-2.5 text-right font-mono-num font-semibold text-[#0E6245]">
                 ${gain >= 0 ? '+' : ''}${formatINR(gain)} (${pct}%)
               </td>
               <td class="p-2.5 text-right">
-                <button onclick="deleteManualInvEntry(${idx})" class="px-2 py-1 rounded bg-rose-50 text-rose-800 text-[11px] font-semibold cursor-pointer">Del</button>
+                ${plRow(inv.id) ? '<button onclick="plOpen()" class="px-2 py-1 rounded border border-[#D6DFEE] text-[11px] font-semibold cursor-pointer">Linked</button>' : `<button onclick="deleteManualInvEntry(${idx})" class="px-2 py-1 rounded bg-rose-50 text-rose-800 text-[11px] font-semibold cursor-pointer">Del</button>`}
               </td>
             </tr>
           `;
@@ -9885,6 +9909,157 @@ window.pftTouch = matchMedia('(pointer: coarse)').matches;
       recordMonthSnapshot();
     }
 
+    // =========================================================================
+    // PORTFOLIO LEDGER — the investments come from the user's Portfolio Ledger app, so they are not typed twice.
+    // It sends, per portfolio and category, the cost and value now and at every month-end since the first trade.
+    // Each such line fills one row of the investments table; rows the ledger doesn't know stay as typed.
+    // appSettings.ledger: { key, map: { line: row id, or '' for "don't add" }, at, before: rows and months as they were }
+    // =========================================================================
+    const PL_URL = 'https://portfolio-ledger-ag2p.onrender.com';
+    const plRow = id => { const m = (appSettings.ledger || {}).map || {}; return Object.keys(m).some(k => m[k] === id); };
+    let plBusy = false, plNew = null, plChecked = 0;                                             // plChecked: not saved, so a check alone is no change
+    async function plFetch(key) {
+      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 90000);            // the free server may need a minute to wake up
+      let res;
+      try { res = await fetch(`${PL_URL}/api/link`, { headers: { Authorization: `Bearer ${key}` }, cache: 'no-store', signal: ctl.signal }); }
+      catch (e) { throw new Error('Portfolio Ledger did not answer. Try again in a minute.'); }
+      finally { clearTimeout(t); }
+      const d = pftSanitizeDeep(await res.json().catch(() => ({})));
+      if (!res.ok) throw Object.assign(new Error(d.error || `Portfolio Ledger answered with error ${res.status}.`), { status: res.status });
+      const ok = n => Number.isFinite(n), cats = new Set(XI_CATS.map(c => c.key));
+      if (d.v !== 1 || !Array.isArray(d.lines) || d.lines.some(l => !l || !/^[\w-]+:\w+$/.test(l.key) || !cats.has(l.cat) || !ok(l.cost) || !ok(l.value) || !l.hist || Object.keys(l.hist).some(m => !/^\d{4}-\d{2}$/.test(m) || !ok(l.hist[m][0]) || !ok(l.hist[m][1])))) throw new Error('Portfolio Ledger sent something this version cannot read.');
+      return d;
+    }
+    const plName = l => `${l.pf} – ${xiLabelOf(l.cat)}`;
+    // Writes the ledger's figures into the rows. Months before the ledger's first one keep what they had.
+    function plApply(d) {
+      const L = appSettings.ledger, cur = currentYm(), added = [];
+      d.lines.forEach(l => {
+        if (L.map[l.key] === '') return;                                                       // "don't add"
+        if (L.map[l.key] === undefined) {                                                      // something new in the ledger: an empty row of that category, else a new one
+          if (!l.value && !l.cost && !Object.values(l.hist).some(v => v[0])) return;
+          const free = manualInvestments.filter(i => i.cat === l.cat && !plRow(i.id) && !Number(i.cost) && !Number(i.value) && !Object.values(assetHistory).some(m => m && m.inv && m.inv[i.id] && (m.inv[i.id].cost || m.inv[i.id].value)));
+          L.map[l.key] = free.length === 1 ? free[0].id : xiNewId(); added.push(plName(l));
+          if (free.length !== 1) manualInvestments.push({ id: L.map[l.key], cat: l.cat, name: plName(l), notes: '', cost: 0, value: 0 });
+        }
+        const id = L.map[l.key];
+        let h = manualInvestments.find(i => i.id === id);
+        if (!h) { h = { id, cat: l.cat, name: plName(l), cost: 0, value: 0 }; manualInvestments.push(h); }
+        h.cat = l.cat; h.notes = 'From Portfolio Ledger'; h.cost = l.cost; h.value = l.value;
+        Object.keys(l.hist).forEach(ym => {
+          if (ym >= cur) return;
+          const s = assetHistory[ym] = assetHistory[ym] || { inv: {}, other: {} }; s.inv = s.inv || {}; s.other = s.other || {};
+          const [cost, value, est] = l.hist[ym], was = s.inv[id];
+          if (est && was && was.pl && Math.abs(was.cost - cost) < 1) return;                    // the price was missing this time: the earlier, better value stays
+          s.inv[id] = est ? { cost, value } : { cost, value, pl: 1 };
+        });
+      });
+      L.at = d.at; plChecked = Date.now(); delete L.error;
+      recordMonthSnapshot();
+      return added;
+    }
+    function plShow() { const y = window.scrollY; switchTab(activeTab); window.scrollTo({ top: y, behavior: 'instant' }); }
+    async function plSync(byHand) {
+      const L = appSettings.ledger;
+      if (!L || !L.key || plBusy || !pftDrive.ready) return;
+      if (!byHand && (!pftTokenValid() || Date.now() - plChecked < 10 * 60000)) return;          // while Drive waits for a sign-in, nothing is changed by itself
+      plBusy = true; renderLedgerBar();
+      try {
+        const d = await plFetch(L.key);
+        // typing, or another account / a newer copy opened meanwhile: next time
+        const a = document.activeElement, typing = !byHand && a && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName);
+        if (appSettings.ledger === L && pftDrive.ready && !typing) {
+          const added = plApply(d); plShow(); scheduleSave();
+          if (added.length) notify(`New from Portfolio Ledger: ${added.join(', ')}`, 'info', { duration: 8000 }); else if (byHand) notify('Investments updated from Portfolio Ledger');
+        }
+      } catch (e) {
+        if (appSettings.ledger === L && e.status === 401) L.error = e.message;
+        if (byHand) notify(e.message, 'error'); else console.warn('Portfolio Ledger', e.message);
+      } finally { plBusy = false; renderLedgerBar(); }
+    }
+    function renderLedgerBar() {
+      const el = document.getElementById('plBar'); if (!el) return;
+      const L = appSettings.ledger, btn = 'px-3.5 py-1.5 rounded border border-[#D6DFEE] bg-[#F4F7FD] text-xs font-semibold text-[#393F49] cursor-pointer';
+      const when = s => s ? new Date(s).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }) : '—';
+      el.innerHTML = L && L.key
+        ? `<div class="xi-bar-text"><div class="text-xs font-bold text-[#25242F]">Connected to Portfolio Ledger</div><div class="text-[11px] text-[#717783]">${plBusy ? 'Updating…' : L.error ? xiEsc(L.error) : `${plChecked ? `Updated ${when(plChecked)} · ` : ''}trades as of ${when(L.at)}. Rows marked “From Portfolio Ledger” fill themselves, earlier months included.`}</div></div>
+           <button type="button" onclick="plSync(true)" ${plBusy ? 'disabled' : ''} class="${btn}">Update now</button><button type="button" onclick="plOpen()" class="${btn}">Change</button>`
+        : `<div class="xi-bar-text"><div class="text-xs font-bold text-[#25242F]">Investments in Portfolio Ledger? Stop typing them here.</div><div class="text-[11px] text-[#717783]">Connect it once. Cost and value are then filled in by themselves, for every past month too.</div></div>
+           <button type="button" onclick="plOpen()" class="px-3.5 py-1.5 rounded bg-[#01123F] text-white text-xs font-semibold cursor-pointer">Connect Portfolio Ledger</button>`;
+    }
+    // ---------- connecting: paste the key, check which row each line fills, then apply ----------
+    function plOpen() {
+      const L = appSettings.ledger; plNew = null;
+      document.getElementById('plKey').value = '';
+      document.getElementById('plPlan').innerHTML = L && L.key ? '<div class="xi-note">Already connected. Press <strong>Check</strong> to see or change which row each line fills, or paste a new key first.</div>' : '';
+      document.getElementById('plOffBtn').classList.toggle('hidden', !(L && L.key));
+      document.getElementById('plApplyBtn').disabled = true;
+      openModal('plModal');
+    }
+    async function plCheck() {
+      const L = appSettings.ledger, key = document.getElementById('plKey').value.trim() || (L && L.key) || '', box = document.getElementById('plPlan'), say = t => { box.innerHTML = `<div class="xi-note">${xiEsc(t)}</div>`; };
+      if (!/^[\w-]{43}$/.test(key)) return say('Paste the key from Portfolio Ledger: My Account → Expense tracker → Connect.');
+      const btn = document.getElementById('plCheckBtn'); btn.disabled = true; say('Asking Portfolio Ledger… this can take a minute.');
+      try {
+        const d = await plFetch(key), old = (L && L.map) || {}, taken = new Set(Object.values(old)), map = {};
+        d.lines.forEach(l => {
+          if (old[l.key] !== undefined) { map[l.key] = old[l.key]; return; }
+          const same = manualInvestments.filter(i => i.cat === l.cat && !taken.has(i.id)), val = i => Number(i.value) || 0, nk = xiKey(l.pf);
+          const g = same.find(i => xiKey(i.name) === nk) || (d.lines.filter(x => x.cat === l.cat).length === 1 && (same.filter(val).length === 1 ? same.find(val) : same.length === 1 ? same[0] : null));
+          map[l.key] = g ? g.id : 'new'; if (g) taken.add(g.id);
+        });
+        plNew = { key, d, map }; plRenderPlan();
+      } catch (e) { plNew = null; document.getElementById('plApplyBtn').disabled = true; say(e.message); }
+      finally { btn.disabled = false; }
+    }
+    function plPick(i, v) { plNew.map[plNew.d.lines[i].key] = v; plRenderPlan(); }
+    function plRenderPlan() {
+      const { d, map } = plNew, used = {}; Object.values(map).forEach(v => { if (v && v !== 'new') used[v] = (used[v] || 0) + 1; });
+      const twice = Object.values(used).some(n => n > 1), rest = manualInvestments.filter(i => !used[i.id] && Number(i.value) && d.lines.some(l => l.cat === i.cat && map[l.key] !== '') && !plRow(i.id));
+      const rows = d.lines.map((l, i) => {
+        const ms = Object.keys(l.hist).sort(), est = ms.filter(m => l.hist[m][2]).length, sel = map[l.key], h = manualInvestments.find(x => x.id === sel);
+        const opts = manualInvestments.filter(x => x.cat === l.cat || x.id === sel).map(x => `<option value="${x.id}" ${x.id === sel ? 'selected' : ''}>Fill “${xiEsc(x.name)}”</option>`).join('');
+        return `<tr><td class="p-2 font-semibold text-[#25242F]">${xiEsc(plName(l))}<div class="xi-sub">${ms.length ? `${ymLabel(ms[0])} to now, ${ms.length} past months${est ? `; ${est} at cost, no price found` : ''}` : 'this month only'}</div></td>
+          <td class="p-2 text-right font-mono-num">${formatINR(l.cost)}</td><td class="p-2 text-right font-mono-num font-semibold">${formatINR(l.value)}</td><td class="p-2 text-right font-mono-num">${h ? formatINR(Number(h.value) || 0) : '—'}</td>
+          <td class="p-2"><select onchange="plPick(${i}, this.value)" aria-label="Row for ${xiEsc(plName(l))}" class="px-2 py-1 rounded border border-[#D6DFEE] bg-white text-xs">${opts}<option value="new" ${sel === 'new' ? 'selected' : ''}>Add a new row</option><option value="" ${sel === '' ? 'selected' : ''}>Don’t add</option></select></td></tr>`;
+      }).join('');
+      document.getElementById('plPlan').innerHTML = d.lines.length ? `<div class="overflow-x-auto"><table class="w-full text-left border-collapse text-xs"><thead><tr class="bg-[#F4F7FD] border-b border-[#D6DFEE] text-[#393F49] font-semibold"><th class="p-2">In Portfolio Ledger</th><th class="p-2 text-right">Cost (₹)</th><th class="p-2 text-right">Value (₹)</th><th class="p-2 text-right">Here now (₹)</th><th class="p-2">What to do</th></tr></thead><tbody class="divide-y divide-[#E3E9F4]">${rows}</tbody></table></div>
+        ${twice ? '<div class="xi-note"><strong>Two lines fill the same row.</strong> Choose a different row for one of them.</div>' : ''}
+        ${rest.length ? `<div class="xi-note"><strong>Check for double counting:</strong> ${rest.map(i => `“${xiEsc(i.name)}” (${formatINR(Number(i.value))})`).join(', ')} stay${rest.length === 1 ? 's' : ''} as typed. If it is in the ledger too, let a line fill it.</div>` : ''}
+        <div class="xi-note">A filled row gets the ledger’s figures for this month and for every month since the first trade there. Older months, and all other rows, stay as they are. Your present figures are kept, so you can go back when you disconnect.</div>` : '<div class="xi-note">Portfolio Ledger has no investments in the portfolios you chose there.</div>';
+      document.getElementById('plApplyBtn').disabled = twice || !d.lines.length;
+    }
+    function plConnect() {
+      if (!plNew) return;
+      const L = appSettings.ledger || {}, map = {}, { key, d } = plNew;
+      const before = L.before || JSON.parse(JSON.stringify({ rows: manualInvestments, hist: Object.fromEntries(Object.keys(assetHistory).map(m => [m, (assetHistory[m] || {}).inv || {}])) }));
+      const was = new Set(Object.values(L.map || {}).filter(Boolean));
+      d.lines.forEach(l => { const v = plNew.map[l.key]; map[l.key] = v === 'new' ? xiNewId() : v; });
+      const now = new Set(Object.values(map));
+      was.forEach(id => { if (!now.has(id)) plPutBack(id, before); });             // a row no longer filled: its own figures come back
+      appSettings.ledger = { key, map, before };
+      plApply(d); closeModal('plModal'); plNew = null; plShow(); scheduleSave();
+      notify('Investments now come from Portfolio Ledger');
+    }
+    function plPutBack(id, b) {
+      const row = b.rows.find(r => r.id === id), i = manualInvestments.findIndex(r => r.id === id);
+      if (row && i >= 0) manualInvestments[i] = row; else if (row) manualInvestments.push(row); else if (i >= 0) manualInvestments.splice(i, 1);
+      new Set([...Object.keys(assetHistory), ...Object.keys(b.hist)]).forEach(m => {
+        const was = (b.hist[m] || {})[id], s = assetHistory[m];
+        if (was) { const t = assetHistory[m] = s || { inv: {}, other: {} }; t.inv = t.inv || {}; t.inv[id] = was; } else if (s && s.inv) delete s.inv[id];
+      });
+    }
+    function plOff() {
+      const L = appSettings.ledger; if (!L) return;
+      const back = document.getElementById('plBackChk').checked, ids = Object.values(L.map).filter(Boolean);
+      if (back && L.before) ids.forEach(id => plPutBack(id, L.before));
+      else manualInvestments.forEach(i => { if (ids.includes(i.id)) i.notes = 'Manual Entry'; });
+      delete appSettings.ledger; recordMonthSnapshot(); closeModal('plModal'); plShow(); scheduleSave();
+      notify(back ? 'Disconnected. Your earlier figures are back.' : 'Disconnected. The last figures stay, and you can edit them again.');
+    }
+    setInterval(() => { if (!document.hidden) plSync(); }, 5 * 60000);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) setTimeout(plSync, 4000); });
+
     // ---------- opening the file: .xlsx (zip + xml) and .csv ----------
     const xiU16 = (b, o) => b[o] | (b[o + 1] << 8);
     const xiU32 = (b, o) => (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) >>> 0;
@@ -10080,6 +10255,7 @@ window.pftTouch = matchMedia('(pointer: coarse)').matches;
       const st = xiState; if (!st || !st.plan || !st.plan.stats.apply || !(st.plan.stats.change || st.plan.stats.removed)) return;
       const plan = st.plan, S = plan.stats, before = JSON.stringify({ manualInvestments, assetHistory });
       xiApplyPlan(plan);
+      plSync(true);
       closeModal('invImportModal');
       xiState = null;
       renderBalanceSheetTab();
@@ -10677,6 +10853,7 @@ window.pftTouch = matchMedia('(pointer: coarse)').matches;
       else { pftWriteCache(collectAppData()); setSaveStatus('saved'); }
       if (isNewUser) openModal('welcomeModal');
       else setTimeout(() => { try { gmCheck(true); } catch (e) {} }, 1200);
+      setTimeout(plSync, 3000);
     }
 
     function pftRenderUserChip() {
