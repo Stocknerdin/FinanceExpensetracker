@@ -7,10 +7,10 @@ module.exports = async ok => {
   await ev(() => openTransactionModal());
   const pick = async (id, v) => { await page.selectOption('#' + id, v); return page.inputValue('#txnFlowSelect'); };
   ok(await ev(() => { const c = document.getElementById('txnCatSelect').value; return categoryKind(c) === 'spend' && document.getElementById('txnFlowSelect').value === 'Expense'; }), 'BUG-02: the form opens with a matching sub-category and flow');
-  ok(await pick('txnSubCatSelect', 'Cashback & Rewards') === 'Income', 'BUG-02: income → Money in'); ok(await pick('txnSubCatSelect', 'House Rent') === 'Expense', 'BUG-02: spending → Money out');
+  ok(await pick('txnSubCatSelect', 'Cashback & Rewards') === 'Income', 'BUG-02: income → Money in'); ok(await pick('txnSubCatSelect', 'Rent') === 'Expense', 'BUG-02: spending → Money out');
   ok(await pick('txnSubCatSelect', 'Investment Redemption') === 'Income' && await pick('txnSubCatSelect', 'Mutual Funds') === 'Expense', 'BUG-02: investment back → Money in, investment → Money out');
   ok(await pick('txnCatSelect', 'Income & Inflows') === 'Income', 'BUG-02: choosing a category sets it too');
-  await page.selectOption('#txnSubCatSelect', 'House Rent'); await page.selectOption('#txnFlowSelect', 'Income'); await page.fill('#txnRemarksInput', 'x');
+  await page.selectOption('#txnSubCatSelect', 'Rent'); await page.selectOption('#txnFlowSelect', 'Income'); await page.fill('#txnRemarksInput', 'x');
   ok(await page.inputValue('#txnFlowSelect') === 'Income', 'BUG-02: your own choice of flow stays'); await page.selectOption('#txnFlowSelect', 'Expense');
   // ---- UI-05 / UI-08 in that form
   const n0 = await ev(() => transactions.length); await page.fill('#txnAmountInput', ''); await page.click('#transactionModal button:has-text("Save Transaction")');
@@ -22,7 +22,7 @@ module.exports = async ok => {
   ok(await ev(() => { const m = document.getElementById('budgetModal'); return m.getAttribute('role') === 'dialog' && m.contains(document.activeElement); }), 'UI-08: Budgets is a dialog with the focus inside'); await page.keyboard.press('Escape'); ok(await ev(() => document.activeElement.id === 'budgetBtn'), 'UI-08: the focus goes back to its button');
   // ---- reversible cycle in the ledger
   const name = 'E2E_TEST_ITEM_DELETE_ME', base = await ev(() => JSON.stringify([transactions.length, bankAccounts.map(b => b.balance), otherAssets.length, recurringItems.length, ALL_CATEGORIES.length, categoryRules.length]));
-  await ev(() => openTransactionModal()); await page.selectOption('#txnSubCatSelect', 'House Rent'); await page.selectOption('#txnAccountSelect', 'B1'); await page.fill('#txnAmountInput', '123.45'); await page.fill('#txnRemarksInput', name); await page.click('#transactionModal button:has-text("Save Transaction")');
+  await ev(() => openTransactionModal()); await page.selectOption('#txnSubCatSelect', 'Rent'); await page.selectOption('#txnAccountSelect', 'B1'); await page.fill('#txnAmountInput', '123.45'); await page.fill('#txnRemarksInput', name); await page.click('#transactionModal button:has-text("Save Transaction")');
   await page.waitForFunction(() => pftSaveState === 'saved' && !pftDrive.dirty, null, { timeout: 15000 }); await a.enter();
   ok(await ev(n => transactions.some(t => t.remarks === n && t.amount === 123.45), name), 'a new entry survives a reload');
   await ev(n => { const t = transactions.find(x => x.remarks === n); window.deleteTransaction(t.id); }, name); await page.click('.toast-action:has-text("Undo")'); ok(await ev(n => transactions.some(t => t.remarks === n), name), 'Undo brings a deleted entry back');

@@ -8,7 +8,7 @@ const TODAY = '2026-12-18';
 
 function fixture() {                                             // every figure is invented
   let id = 2000; const tx = [], T = (date, sub, cat, accountId, flow, amount, extra = {}) => tx.push({ id: ++id, date, month: '', sub, cat, accountId, flow, amount, emiId: '', remarks: '', ...extra });
-  const spends = [['Vegetables & Fruits', 'Groceries', 6200], ['Restaurants', 'Food & Dining', 5400], ['House Rent', 'Home & Rent', 22000], ['Electricity', 'Utilities & Bills', 2300], ['Fuel', 'Transport', 3100], ['Medicines', 'Health', 1500], ['Clothing & Footwear', 'Shopping', 4200], ['Movies', 'Entertainment & Leisure', 900], ['Books', 'Education', 700]];
+  const spends = [['Vegetables & Fruits', 'Groceries', 6200], ['Eat Out & Restaurants', 'Food & Dining', 5400], ['Rent', 'Home & Rent', 22000], ['Electricity', 'Utilities & Bills', 2300], ['Auto & Cab', 'Transport', 3100], ['Medicine', 'Health', 1500], ['Clothing & Footwear', 'Shopping', 4200], ['Movies', 'Entertainment & Leisure', 900], ['Books', 'Education', 700]];
   for (let ym = '2021-02', y = 2021, m = 2; ym <= '2026-12'; m === 12 ? (y++, m = 1) : m++, ym = `${y}-${pad(m)}`) {
     const f = 1 + (y - 2021) * .12;
     T(`${ym}-01`, 'Salary & Bonus', 'Income & Inflows', 'B1', 'Income', Math.round(90000 * f));

@@ -1607,6 +1607,16 @@ html[data-theme=aurora]:not([data-mode=light]) .nw-range select{background:#1415
 .cat-del-locked[aria-disabled=true]{cursor:not-allowed}
 html[data-theme=aurora]:not([data-mode=light]) .led-chip{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.16);color:#E8ECF8}html[data-theme=aurora]:not([data-mode=light]) .led-cat{background:rgba(124,140,255,.14)}html[data-theme=aurora]:not([data-mode=light]) .led-emi{color:#B4C6FF}
 html[data-theme=aurora]:not([data-mode=light]) .led-select{background:#14152A;color:#E8ECF8}html[data-theme=aurora]:not([data-mode=light]) .field-err{color:#FCA5A5}
+/* dock, quick-add button, page edges */
+html{scrollbar-gutter:stable}
+@media (min-width:768px){html[data-theme=aurora] .dock{min-width:328px;justify-content:center}html[data-theme=aurora] footer.app-container{padding-bottom:96px}}
+/* phones: the + sits in the middle of the bottom bar, so it can't cover anything */
+@media (max-width:767px){
+.bottom-nav{grid-template-columns:repeat(3,minmax(0,1fr)) 54px repeat(3,minmax(0,1fr))}.bottom-nav button:nth-child(4){grid-column:5}.bottom-nav button{font-size:9.5px;white-space:nowrap}
+.fab{left:50%;right:auto;margin-left:-23px;width:46px;height:46px;bottom:calc(8px + env(safe-area-inset-bottom));font-size:26px}
+.fab-menu{left:50%;right:auto;transform:translateX(-50%);align-items:center;bottom:calc(76px + env(safe-area-inset-bottom))}
+}
+[role=dialog]:focus{outline:none}
 </style>
 </head>
 <body class="pb-28 md:pb-16 is-locked">
@@ -1650,7 +1660,7 @@ html[data-theme=aurora]:not([data-mode=light]) .led-select{background:#14152A;co
       </div>
 
       <div id="gateError" class="hidden p-3 rounded bg-[#EAF1FF] border border-[#D6DFEE] text-xs text-[#0254EC] leading-relaxed"></div>
-      <div class="pft-ver">Version 84 · 8 Dec 2026</div>
+      <div class="pft-ver">Version 85 · 18 Dec 2026</div>
     </div>
   </div>
 
@@ -2141,7 +2151,7 @@ html[data-theme=aurora]:not([data-mode=light]) .led-select{background:#14152A;co
           </div>
           <!-- Add / Search Rule Bar -->
           <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
-            <input type="search" id="catRuleSearch" oninput="renderCategoryTab()" onchange="renderCategoryTab()" onsearch="renderCategoryTab()" aria-label="Search sub-categories" placeholder="Search rule or sub-category..." class="px-3 py-2 rounded border border-[#D6DFEE] bg-[#F4F7FD] text-xs" />
+            <input type="search" id="catRuleSearch" oninput="renderCategoryTab()" aria-label="Search sub-categories" placeholder="Search rule or sub-category..." class="px-3 py-2 rounded border border-[#D6DFEE] bg-[#F4F7FD] text-xs" />
             <input type="text" id="newRuleSubCat" placeholder="New Sub-Category (e.g. Water Can)" class="px-3 py-2 rounded border border-[#D6DFEE] bg-[#F4F7FD] text-xs" />
             <select id="newRuleCatSelect" class="px-3 py-2 rounded border border-[#D6DFEE] bg-[#F4F7FD] text-xs font-medium"></select>
             <button onclick="addNewCategoryMappingRule()" class="px-4 py-2 rounded bg-[#01123F] hover:bg-[#0A2468] text-white text-xs font-semibold cursor-pointer">+ Add Mapping Rule</button>
@@ -2204,7 +2214,8 @@ html[data-theme=aurora]:not([data-mode=light]) .led-select{background:#14152A;co
               <input type="checkbox" id="bsIncludeVehicle" checked onchange="renderBalanceSheetTab()" class="accent-[#0254EC]" />
               <span>Include Vehicle &amp; Car Loan</span>
             </label>
-            <button onclick="openCustomBsItemModal()" class="px-3 py-1.5 rounded bg-[#01123F] text-white text-xs font-semibold cursor-pointer">+ Add Custom Asset / Liability</button>
+            <button onclick="openCustomBsItemModal()" class="px-3 py-1.5 rounded bg-[#01123F] text-white text-xs font-semibold cursor-pointer">+ Add Asset</button>
+            <button onclick="openAddRecurringModal()" class="px-3 py-1.5 rounded border border-[#D6DFEE] bg-[#F4F7FD] text-[#393F49] text-xs font-semibold cursor-pointer" title="A loan or EMI: what is still owed counts as a liability">+ Add Loan / Liability</button>
             <button onclick="window.print()" class="no-print px-3 py-1.5 rounded border border-[#D6DFEE] bg-white text-xs font-semibold text-[#25242F] cursor-pointer" title="Print or save the balance sheet as PDF">🖨 Print / PDF</button>
             <button onclick="toggleSegment('bs-top-summary')" id="btn-seg-bs-top-summary" class="hide-toggle-btn">👁️ Hide</button>
           </div>
@@ -2313,7 +2324,7 @@ html[data-theme=aurora]:not([data-mode=light]) .led-select{background:#14152A;co
       <div class="reckoner-card p-5" id="lendCard">
         <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E3E9F4]">
           <div>
-            <span class="text-[10px] font-bold uppercase tracking-widest text-[#0254EC]">NOT INCOME, NOT SPENDING</span>
+            <span class="text-[10px] font-bold uppercase tracking-widest text-[#0254EC]">LEFT OUT OF YOUR SPENDING AND INCOME TOTALS</span>
             <h2 class="font-serif-editorial text-lg font-bold text-[#25242F]">Lent &amp; Borrowed — who owes whom</h2>
           </div>
           <button onclick="toggleSegment('bs-lend')" id="btn-seg-bs-lend" class="hide-toggle-btn">👁️ Hide</button>
@@ -3178,7 +3189,7 @@ html[data-theme=aurora]:not([data-mode=light]) .led-select{background:#14152A;co
           <button onclick="resetAllData()" class="px-3 py-2 rounded border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-800 cursor-pointer">Erase all my data</button>
         </div>
       </div>
-      <div class="pft-ver">Tracker Version 84 · 8 Dec 2026</div>
+      <div class="pft-ver">Tracker Version 85 · 18 Dec 2026</div>
     </div>
   </div>
 
@@ -4787,7 +4798,7 @@ html[data-theme=aurora]:not([data-mode=light]) .led-select{background:#14152A;co
         { k: 'Total spending', f: r => R(r.exp), raw: r => Math.round(r.exp), hint: 'Net of refunds; includes EMIs' },
         { k: 'Spending growth (lifestyle inflation)', f: r => P(r.expG), raw: r => r.expG, tgt: 'below salary growth', good: r => r.expG == null || r.salG == null ? null : r.expG <= r.salG },
         { k: 'Lifestyle gap (spending growth − salary growth)', f: r => (r.expG == null || r.salG == null ? '—' : `${(r.expG - r.salG) > 0 ? '+' : ''}${(r.expG - r.salG).toFixed(1)} pts`), raw: r => (r.expG == null || r.salG == null ? null : r.expG - r.salG), tgt: '0 or less', good: r => r.expG == null || r.salG == null ? null : r.expG - r.salG <= 0 },
-        { k: 'Average monthly spending', f: r => R(r.avgMonth), raw: r => Math.round(r.avgMonth) },
+        { k: 'Average monthly spending', f: r => R(r.avgMonth), raw: r => Math.round(r.avgMonth), hint: 'Total spending of the year ÷ 12 (the year in progress: ÷ the months recorded so far)' },
         { k: 'Savings rate', f: r => Q(r.savings), raw: r => r.savings, tgt: `${T.savings}% or more`, good: r => r.savings == null ? null : r.savings >= T.savings, hint: '(income − spending) ÷ income · investments count as saved, not spent' },
         { k: 'Investment rate', f: r => Q(r.invRate), raw: r => r.invRate, tgt: `${T.invest}% or more`, good: r => r.invRate == null ? null : r.invRate >= T.invest, hint: 'money invested ÷ income' },
         { k: 'EMI burden', f: r => Q(r.emiBurden), raw: r => r.emiBurden, tgt: `under ${T.emi}% of salary`, good: r => r.emiBurden == null ? null : r.emiBurden < T.emi },
@@ -4819,7 +4830,7 @@ html[data-theme=aurora]:not([data-mode=light]) .led-select{background:#14152A;co
       if (grown.length < 1) return '<div class="tr-empty">Needs at least two years of data.</div>';
       const first = rows.find(r => !grown.includes(r) && r.y < grown[0].y);          // the first year is the starting point: 0% on every line
       const pts = (first ? [Object.assign({}, first, { expG: 0, salG: 0, incG: 0, base: true })] : []).concat(grown);
-      const W = 1600, H = 380, L = 52, Rr = 20, TM = 24, B = 34;
+      const W = 1600, H = 380, L = 62, Rr = 78, TM = 30, B = 34;
       const incDiffers = pts.some(r => r.incG != null && r.salG != null && !r.base && Math.abs(r.incG - r.salG) >= 5) || pts.every(r => r.salG == null);
       const series = [['expG', 'Spending growth (lifestyle inflation)', 'tr-s1'], ['salG', 'Salary & bonus growth', 'tr-s2'], ['incG', 'Total income growth (all income)', 'tr-s3']].filter(s => s[0] !== 'incG' || incDiffers);
       const clipHi = opt.clip || Infinity, clipLo = opt.clip ? -100 : -Infinity, cl = v => Math.max(clipLo, Math.min(clipHi, v));   // very large % (a tiny month last year) sit at the edge
@@ -4833,7 +4844,19 @@ html[data-theme=aurora]:not([data-mode=light]) .led-select{background:#14152A;co
       let g = '';
       for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) g += `<line x1="${L}" x2="${W - Rr}" y1="${y(v)}" y2="${y(v)}" class="${v === 0 ? 'tr-zero' : 'tr-grid'}"/><text x="${L - 6}" y="${y(v) + 3.5}" class="tr-ax" text-anchor="end">${v}%</text>`;
       g += `<line x1="${L}" x2="${W - Rr}" y1="${y(T.inflation)}" y2="${y(T.inflation)}" class="tr-infl"/><text x="${W - Rr}" y="${y(T.inflation) - 5}" class="tr-ax tr-infl-t" text-anchor="end">inflation ~${T.inflation}%</text>`;
-      pts.forEach((r, i) => { g += `<text x="${x(i)}" y="${H - 12}" class="tr-ax" text-anchor="${i === pts.length - 1 && pts.length > 1 ? 'end' : 'middle'}">${r.xl || (r.partial ? r.y + ' so far' : r.y)}</text>`; });
+      pts.forEach((r, i) => { g += `<text x="${x(i)}" y="${H - 12}" class="tr-ax" text-anchor="middle">${r.xl || (r.partial ? r.y + ' so far' : r.y)}</text>`; });
+      // a label goes above or below its point, wherever it is further from every line and from the labels already there
+      const placed = [], lineY = (k, px) => { for (let i = 1; i < pts.length; i++) { const a = pts[i - 1][k], b = pts[i][k]; if (a == null || b == null || px < x(i - 1) || px > x(i)) continue; return y(cl(a)) + (y(cl(b)) - y(cl(a))) * (px - x(i - 1)) / (x(i) - x(i - 1)); } return null; };
+      const spot = (px, py) => {
+        let best = null;
+        for (const dy of [-12, 22, -26, 36]) {
+          const ty = Math.max(13, Math.min(H - B - 3, py + dy)), mid = ty - 5; let room = 99;
+          series.forEach(([k]) => [-22, -11, 0, 11, 22].forEach(o => { const l = lineY(k, px + o); if (l != null) room = Math.min(room, Math.abs(l - mid)); }));
+          placed.forEach(q => { if (Math.abs(q[0] - px) < 52) room = Math.min(room, Math.abs(q[1] - ty) - 8); });
+          if (!best || room > best.room + .5) best = { ty, room }; if (room >= 10) break;
+        }
+        placed.push([px, best.ty]); return best.ty;
+      };
       // income first (thin, dashed, no labels), then salary and spending with labels placed so they do not collide
       [...series].reverse().forEach(([k, , cls]) => {
         const seg = pts.map((r, i) => r[k] == null ? null : [x(i), y(cl(r[k])), r[k], r]).filter(Boolean);
@@ -4841,9 +4864,7 @@ html[data-theme=aurora]:not([data-mode=light]) .led-select{background:#14152A;co
         seg.forEach(p => {
           g += `<circle cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="${k === 'incG' ? 3 : 4.5}" class="tr-dot ${cls}"><title>${p[3].base ? `${p[3].label}: starting year (0%)` : `${p[3].label}: ${p[2] > 0 ? '+' : ''}${p[2].toFixed(1)}%`}</title></circle>`;
           if (k === 'incG' || p[3].base) return;
-          const other = k === 'expG' ? p[3].salG : p[3].expG, above = other == null || p[2] >= other;
-          const ty = above ? p[1] - 10 : p[1] + 20;
-          g += `<text x="${p[0].toFixed(1)}" y="${Math.max(12, Math.min(H - B - 2, ty)).toFixed(1)}" class="tr-val ${cls}" text-anchor="middle">${p[2] > clipHi ? '>' + clipHi : p[2] < clipLo ? '<' + clipLo : (p[2] > 0 ? '+' : '') + p[2].toFixed(0)}%</text>`;
+          g += `<text x="${p[0].toFixed(1)}" y="${spot(p[0], p[1]).toFixed(1)}" class="tr-val ${cls}" text-anchor="middle">${p[2] > clipHi ? '>' + clipHi : p[2] < clipLo ? '<' + clipLo : (p[2] > 0 ? '+' : '') + p[2].toFixed(0)}%</text>`;
         });
       });
       const legend = series.map(([, l, cls]) => `<span class="tr-lg ${cls}"><i></i>${l}</span>`).join('') + `<span class="tr-lg tr-lg-infl"><i></i>Inflation (~${T.inflation}%, assumed)</span>`;
@@ -5551,7 +5572,7 @@ html[data-theme=aurora]:not([data-mode=light]) .led-select{background:#14152A;co
           <tr class="hover:bg-[#F4F7FD]/60">
             <td class="p-3">
               <div class="font-bold text-[#25242F] text-xs">${item.name}</div>
-              ${isEmi ? `<div class="inline-block mt-1 px-2 py-0.5 rounded bg-[#FFF8EB] border border-[#E6D0A7] text-[#92400E] text-[10px] font-semibold">${item.interestRate} · ${item.interestType} · Actual: ${formatINR(item.baseEmi)}</div>` : ''}
+              ${isEmi ? `<div class="inline-block mt-1 px-2 py-0.5 rounded bg-[#FFF8EB] border border-[#E6D0A7] text-[#92400E] text-[10px] font-semibold">${[item.interestRate, item.interestType, `Actual: ${formatINR(item.baseEmi)}`].filter(x => String(x || '').trim()).join(' · ')}</div>` : ''}
             </td>
             <td class="p-3">
               <span class="px-2 py-0.5 rounded text-[10px] font-semibold ${isEmi ? 'bg-[#EAF1FF] text-[#0254EC]' : 'bg-[#E6F4EA] text-[#0E6245]'}">${item.type}</span>
@@ -6032,12 +6053,12 @@ html[data-theme=aurora]:not([data-mode=light]) .led-select{background:#14152A;co
     }
     function entityDelBtn(id) {
       const use = entityUse(id);
-      return use ? `<button type="button" class="cat-del-locked" aria-disabled="true" onclick="deleteEntity('${id}')" title="Can’t be deleted: ${use} use it. Use Edit → Hide if it is closed.">🔒 Delete</button>`
+      return use ? `<button type="button" class="cat-del-locked" aria-disabled="true" onclick="deleteEntity('${id}')" title="Can’t be deleted: still used by ${use}. Use Edit → Hide if it is closed.">🔒 Delete</button>`
         : `<button type="button" onclick="deleteEntity('${id}')" class="px-2.5 py-1 rounded bg-rose-50 text-rose-800 text-[11px] font-semibold cursor-pointer" title="Nothing uses it, so it can be deleted">Delete</button>`;
     }
     function deleteEntity(id) {
       const use = entityUse(id);
-      if (use) { notify(`“${getAccountOrCardName(id)}” can’t be deleted: ${use} use it. If it is closed, choose Edit → Hide.`, 'error', { duration: 7000 }); return; }
+      if (use) { notify(`“${getAccountOrCardName(id)}” can’t be deleted: it is still used by ${use}. If it is closed, choose Edit → Hide.`, 'error', { duration: 7000 }); return; }
       bankAccounts = bankAccounts.filter(x => x.id !== id); creditCards = creditCards.filter(x => x.id !== id);
       ['ledgerAccFilter'].forEach(k => { const el = document.getElementById(k); if (el) delete el.dataset.init; });
       renderGlobalTopKpis(); renderBanksTab();
@@ -6283,7 +6304,7 @@ html[data-theme=aurora]:not([data-mode=light]) .led-select{background:#14152A;co
         if (!isNew && entityUse(entityId)) {
           delBtn.classList.add('hidden');
           noteBox.className = 'p-3.5 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] text-xs text-[#92400E] leading-relaxed';
-          noteBox.innerHTML = `<strong>Note:</strong> Because <strong>${entityUse(entityId)}</strong> use "${bank.name}", permanent <strong>Cancel/Delete</strong> is disabled to preserve your ledger history. If this account/card is closed, click <strong>"Hide Account (Closed)"</strong> below so it won't appear on screen.`;
+          noteBox.innerHTML = `<strong>Note:</strong> Because "${bank.name}" is still used by <strong>${entityUse(entityId)}</strong>, permanent <strong>Cancel/Delete</strong> is disabled to preserve your ledger history. If this account/card is closed, click <strong>"Hide Account (Closed)"</strong> below so it won't appear on screen.`;
         } else {
           delBtn.classList.toggle('hidden', isNew);
           noteBox.className = 'p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#475569] leading-relaxed';
@@ -6340,7 +6361,7 @@ html[data-theme=aurora]:not([data-mode=light]) .led-select{background:#14152A;co
         if (!isNew && entityUse(entityId)) {
           delBtn.classList.add('hidden');
           noteBox.className = 'p-3.5 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] text-xs text-[#92400E] leading-relaxed';
-          noteBox.innerHTML = `<strong>Note:</strong> Because <strong>${entityUse(entityId)}</strong> use "${card.name}", permanent <strong>Cancel/Delete</strong> is disabled to preserve your ledger history. If this account/card is closed, click <strong>"Hide Account (Closed)"</strong> below so it won't appear on screen.`;
+          noteBox.innerHTML = `<strong>Note:</strong> Because "${card.name}" is still used by <strong>${entityUse(entityId)}</strong>, permanent <strong>Cancel/Delete</strong> is disabled to preserve your ledger history. If this account/card is closed, click <strong>"Hide Account (Closed)"</strong> below so it won't appear on screen.`;
         } else {
           delBtn.classList.toggle('hidden', isNew);
           noteBox.className = 'p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#475569] leading-relaxed';
@@ -6348,6 +6369,7 @@ html[data-theme=aurora]:not([data-mode=light]) .led-select{background:#14152A;co
         }
       }
 
+      document.getElementById('acDisplayNameInput').placeholder = entityType === 'BANK' ? 'e.g. HDFC Bank Savings' : 'e.g. HDFC Millennia Credit Card';
       openModal('accountCardEditModal');
     }
 
@@ -9552,7 +9574,7 @@ html[data-theme=aurora]:not([data-mode=light]) .led-select{background:#14152A;co
       cards.push(card('1. Emergency cover (bank + FD)', `${emMonths.toFixed(1)} months`, emOk ? 'text-[#0E6245]' : 'text-[#B45309]',
         avg12 > 0 ? chip(emOk ? 'good' : emMonths >= 3 ? 'warn' : 'bad', emOk ? 'Target met' : `Below ${EM_TARGET} months`) : '',
         [`Bank ${formatINR(bs.totalBankBal)} + FD ${formatINR(fdVal)} = ${formatINR(emAssets)}`,
-          avg12 > 0 ? `÷ average spending ${formatINR(avg12)} a month (${ymLabel(s12.from)} – ${ymLabel(lastDone)})` : 'Needs some months of spending to measure this',
+          avg12 > 0 ? `÷ average spending ${formatINR(avg12)} a month (total ÷ ${s12.months}, rolling 12 full months: ${ymLabel(s12.from)} – ${ymLabel(lastDone)})` : 'Needs some months of spending to measure this',
           avg12 > 0 ? (emOk ? `Target: ${EM_TARGET} months (${formatINR(EM_TARGET * avg12)}) ✓` : `Target: ${EM_TARGET} months (${formatINR(EM_TARGET * avg12)}) · short by ${formatINR(EM_TARGET * avg12 - emAssets)}`) : ''].filter(Boolean),
         bar(emMonths / EM_TARGET * 100, emOk ? '#0E6245' : '#B45309')));
 
@@ -9701,7 +9723,7 @@ html[data-theme=aurora]:not([data-mode=light]) .led-select{background:#14152A;co
         const i = r.item;
         const left = Math.max(0, (Number(i.totalMonths) || 0) - (Number(i.clearedMonths) || 0));
         const basis = (i.outstanding !== undefined && i.outstanding !== null && i.outstanding !== '') ? 'Outstanding principal' : `${left} EMIs left × ${formatINR(i.baseEmi || i.amount)}`;
-        return line(i.name, '', `${i.interestRate || '—'} · ${i.interestType || ''} · ${i.clearedMonths}/${i.totalMonths} cleared · ${basis}`, formatINR(r.outstanding), 'text-[#B91C1C]');
+        return line(i.name, '', [i.interestRate, i.interestType, `${i.clearedMonths}/${i.totalMonths} cleared`, basis].filter(x => String(x || '').trim()).join(' · '), formatINR(r.outstanding), 'text-[#B91C1C]');
       }).join('');
 
       const nwCls = d.totalNetWorth >= 0 ? 'bg-[#01123F]' : 'bg-[#B91C1C]';
@@ -11498,12 +11520,46 @@ html[data-theme=aurora]:not([data-mode=light]) .led-select{background:#14152A;co
     }
     const pftOriginalOpenModal = openModal;
     const pftOriginalCloseModal = closeModal;
+    // Every pop-up is a dialog: it has a name, keeps Tab inside and gives the focus back when it closes
+    const modalBack = {};
+    function modalA11y(el) {
+      if (el.getAttribute('role') === 'dialog') return;
+      el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
+      const h = el.querySelector('h1,h2,h3,[id$="Title"]'); if (h) { if (!h.id) h.id = el.id + 'Heading'; el.setAttribute('aria-labelledby', h.id); }
+      el.querySelectorAll('button').forEach(b => { if (/^[✕×]$/.test(b.textContent.trim()) && !b.getAttribute('aria-label')) b.setAttribute('aria-label', 'Close'); });
+    }
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Tab') return; const open = getOpenModals(); if (!open.length) return;
+      const m = open[open.length - 1], f = [...m.querySelectorAll('a[href],button,input,select,textarea,summary,[tabindex]')].filter(x => !x.disabled && x.tabIndex >= 0 && x.offsetParent !== null); if (!f.length) { e.preventDefault(); return; }
+      const a = document.activeElement, out = !m.contains(a);
+      if (e.shiftKey ? (out || a === f[0]) : (out || a === f[f.length - 1])) { e.preventDefault(); f[e.shiftKey ? f.length - 1 : 0].focus(); }
+    });
+    // names for form fields that have no label of their own (screen readers, autofill)
+    let fieldNo = 0;
+    const FIELD_NAMES = { subsStatusFilter: 'Show bills by status', forecasterMonthSelect: 'Forecast month', ledgerCatFilter: 'Category filter', ledgerAccFilter: 'Account filter', ledgerTypeFilter: 'Type of entry', ledgerSortOrder: 'Sort order', newCatType: 'Type of the new category', newRuleCatSelect: 'Parent category',
+      mergeFromCategory: 'Category to merge', mergeToCategory: 'Merge into', assetMonthSelect: 'Month', stmtFileInput: 'Statement file', invFileInput: 'Investments Excel file', acCycleTo: 'Billing cycle: to day', acDueDaySel: 'Bill due day', recEndYm: 'Last month', recDueTo: 'Due: to day', recDueMonth: 'Due month' };
+    function nameFields(root) {
+      root.querySelectorAll('label:not([for])').forEach(l => {
+        if (l.querySelector('input,select,textarea')) return;
+        const c = l.parentElement && l.parentElement.querySelector('input:not([type=hidden]),select,textarea'); if (!c) return;
+        if (!c.id) c.id = 'fld' + (++fieldNo); l.htmlFor = c.id;
+      });
+      root.querySelectorAll('input:not([type=hidden]),select,textarea').forEach(c => {
+        if (!c.id && !c.name) c.name = 'fld' + (++fieldNo);
+        if (c.getAttribute('aria-label') || c.getAttribute('aria-labelledby') || (c.labels && c.labels.length)) return;
+        const td = c.closest('td'), th = td && td.closest('table') && td.closest('table').querySelectorAll('thead th')[td.cellIndex];
+        const n = FIELD_NAMES[c.id] || c.title || (th && th.textContent.trim()) || c.placeholder || (c.type === 'checkbox' ? 'Choose this line' : c.closest('.gm-filter') ? 'Show account' : ''); if (n) c.setAttribute('aria-label', n);
+      });
+    }
+    { let t = 0; const run = () => { t = 0; nameFields(document); }; new MutationObserver(() => { if (!t) t = setTimeout(run, 120); }).observe(document.body, { childList: true, subtree: true }); run(); }
     window.openModal = function (id) {
+      { const m = document.getElementById(id); if (m) { modalA11y(m); if (m.classList.contains('hidden')) modalBack[id] = document.activeElement; } }
       pftOriginalOpenModal(id);
       closeFabMenu();
       syncBodyScrollLock();
       const el = document.getElementById(id);
-      if (el && id !== 'welcomeModal' && id !== 'userSyncModal' && window.matchMedia('(min-width: 768px)').matches) {
+      if (el && !(id !== 'welcomeModal' && id !== 'userSyncModal' && window.matchMedia('(min-width: 768px)').matches)) { el.tabIndex = -1; setTimeout(() => { if (!el.contains(document.activeElement) && el.classList.contains('flex')) el.focus({ preventScroll: true }); }, 60); }      // phones: no keyboard popping up
+      else if (el) {
         setTimeout(() => {
           const first = el.querySelector('input:not([type=hidden]):not([type=file]):not([type=checkbox]), select, textarea');
           if (first && !el.contains(document.activeElement)) first.focus({ preventScroll: true });
@@ -11513,6 +11569,7 @@ html[data-theme=aurora]:not([data-mode=light]) .led-select{background:#14152A;co
     window.closeModal = function (id) {
       pftOriginalCloseModal(id);
       syncBodyScrollLock();
+      { const b = modalBack[id]; delete modalBack[id]; if (b && b !== document.body && b.isConnected && !getOpenModals().length) b.focus({ preventScroll: true }); }
     };
     let pftBackdropDown = null;
     document.addEventListener('mousedown', e => { pftBackdropDown = e.target; });
@@ -11793,7 +11850,7 @@ html[data-theme=aurora]:not([data-mode=light]) .led-select{background:#14152A;co
   // Overview hero: magnifying dock, interactive money-orbit, insight chips, count-ups, spotlight cards
   // and the Ctrl/Cmd+K command palette
   // =====================================================================================================
-  function auroraSync() { renderAurora(); orbitKick(); }
+  function auroraSync() { renderAurora(); orbitKick(); dockRoom(); }
   let auroraRt = 0;
   window.addEventListener('resize', () => { clearTimeout(auroraRt); auroraRt = setTimeout(auroraSync, 250); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) orbitStop(); else auroraSync(); });
@@ -11802,6 +11859,14 @@ html[data-theme=aurora]:not([data-mode=light]) .led-select{background:#14152A;co
 
   // ----- dock
   function dockSync(tabId) { document.querySelectorAll('#dock button[data-tab]').forEach(b => b.classList.toggle('is-on', b.dataset.tab === tabId)); }
+  // On the first screen of the Overview the summary cards start below the dock, never behind it
+  function dockRoom() {
+    const hb = document.getElementById('heroBand'), kpi = document.getElementById('seg-global-top-kpis'), dock = document.getElementById('dock'); if (!hb || !kpi || !dock) return;
+    hb.style.marginBottom = '';
+    if (hb.classList.contains('hidden') || getComputedStyle(dock).display === 'none' || !kpi.offsetHeight) return;
+    const top = kpi.getBoundingClientRect().top + window.scrollY, d = dock.getBoundingClientRect(), over = d.bottom + 10 - top;
+    if (top + kpi.offsetHeight > d.top && over > 0) hb.style.marginBottom = Math.ceil(over) + 'px';
+  }
   function dockInit() {
     const d = document.getElementById('dock'); if (!d || d._i) return; d._i = 1;
     dockSync(typeof activeTab === 'string' ? activeTab : 'overview');
@@ -11878,10 +11943,32 @@ html[data-theme=aurora]:not([data-mode=light]) .led-select{background:#14152A;co
       const bg = x.createRadialGradient(p.x - pr * .35, p.y - pr * .4, pr * .1, p.x, p.y, pr); bg.addColorStop(0, '#ffffffcc'); bg.addColorStop(.3, p.color); bg.addColorStop(1, p.color + 'bb');
       x.fillStyle = bg; x.beginPath(); x.arc(p.x, p.y, pr * (hot ? 1.12 : 1), 0, 6.2832); x.fill();
       if (hot) { x.strokeStyle = '#fff'; x.lineWidth = 1.5; x.stroke(); }
-      { const fs = Math.max(9, maxR * .035); x.textAlign = 'center'; x.textBaseline = 'top'; x.shadowColor = pftLight() ? 'rgba(255,255,255,.9)' : 'rgba(0,0,0,.65)'; x.shadowBlur = 4;
-        x.fillStyle = pftLight() ? 'rgba(28,32,48,.78)' : 'rgba(255,255,255,.86)'; x.font = `500 ${fs}px 'Inter',sans-serif`; { const nm = catLabel(p.cat); x.fillText(nm.length > 16 ? nm.slice(0, 15) + '…' : nm, p.x, p.y + pr + 4); }
-        x.fillStyle = pftLight() ? '#141826' : '#fff'; x.font = `700 ${fs * 1.05}px 'Inter',sans-serif`; x.fillText(compactINR(p.amt), p.x, p.y + pr + 5 + fs * 1.15); x.shadowBlur = 0; }
     });
+    orbitLabels(x, W, H, maxR, cx, cy, rr + 4);
+  }
+  // Each label takes the first free place around its planet (below, above, beside); it keeps that place while it stays free
+  function orbitLabels(x, W, H, maxR, cx, cy, sunR) {
+    const fs = Math.max(9, maxR * .035), h = fs * 2.3, floor = H - 18, taken = [], light = pftLight();      // the caption line under the orbit stays free
+    const hits = (b, o) => Math.max(0, Math.min(b.x + b.w, o.x + o.w) - Math.max(b.x, o.x)) * Math.max(0, Math.min(b.y + b.h, o.y + o.h) - Math.max(b.y, o.y));
+    const balls = Orbit.planets.map(p => ({ p, x: p.x - p.pr, y: p.y - p.pr, w: p.pr * 2, h: p.pr * 2 })).concat({ x: cx - sunR * .8, y: cy - sunR * .8, w: sunR * 1.6, h: sunR * 1.6 });
+    x.textAlign = 'center'; x.textBaseline = 'top'; x.shadowColor = light ? 'rgba(255,255,255,.9)' : 'rgba(0,0,0,.65)'; x.shadowBlur = 4;
+    Orbit.boxes = [];
+    Orbit.planets.forEach(p => {
+      const nm = catLabel(p.cat), name = nm.length > 16 ? nm.slice(0, 15) + '…' : nm, amt = compactINR(p.amt);
+      x.font = `700 ${fs * 1.05}px 'Inter',sans-serif`; let w = x.measureText(amt).width; x.font = `500 ${fs}px 'Inter',sans-serif`; w = Math.max(w, x.measureText(name).width) + 4;
+      const at = { below: [p.x, p.y + p.pr + 4], above: [p.x, p.y - p.pr - 4 - h], right: [p.x + p.pr + 5 + w / 2, p.y - h / 2], left: [p.x - p.pr - 5 - w / 2, p.y - h / 2], br: [p.x + p.pr * .7 + w / 2, p.y + p.pr * .7 + 2], bl: [p.x - p.pr * .7 - w / 2, p.y + p.pr * .7 + 2], ar: [p.x + p.pr * .7 + w / 2, p.y - p.pr * .7 - h], al: [p.x - p.pr * .7 - w / 2, p.y - p.pr * .7 - h] };
+      let best = null;
+      for (const k of [...new Set([p.lp || 'below', 'below', 'above', 'right', 'left', 'br', 'bl', 'ar', 'al'])]) {
+        const bx = Math.max(2, Math.min(W - w - 2, at[k][0] - w / 2)), by = Math.max(2, Math.min(floor - h, at[k][1])), b = { x: bx, y: by, w, h }, cost = taken.reduce((s, o) => s + hits(b, o) * 3, 0) + balls.reduce((s, o) => s + hits(b, o), 0);
+        if (!best || cost < best.cost - .5) best = { k, b, cost }; if (cost < 1) break;
+      }
+      p.lp = best.k; taken.push(best.b); Orbit.boxes.push(best.b); const tx = best.b.x + w / 2;
+      x.globalAlpha = best.b && taken.slice(0, -1).some(o => hits(best.b, o) > 8) && Orbit.hot !== p ? 0 : 1;      // no free place for a moment: the label waits, the planet stays
+      if (!x.globalAlpha) { taken.pop(); Orbit.boxes.pop(); x.globalAlpha = 1; return; }
+      x.fillStyle = light ? 'rgba(28,32,48,.78)' : 'rgba(255,255,255,.86)'; x.font = `500 ${fs}px 'Inter',sans-serif`; x.fillText(name, tx, best.b.y);
+      x.fillStyle = light ? '#141826' : '#fff'; x.font = `700 ${fs * 1.05}px 'Inter',sans-serif`; x.fillText(amt, tx, best.b.y + fs * 1.15);
+    });
+    x.shadowBlur = 0;
   }
   function orbitVisible() { const st = document.getElementById('orbitStage'), hb = document.getElementById('heroBand'); return !document.hidden && !!st && !(hb && hb.classList.contains('hidden')); }
   function orbitLoop(now) {
@@ -11915,10 +12002,13 @@ html[data-theme=aurora]:not([data-mode=light]) .led-select{background:#14152A;co
     const cur = currentYm(), rows = getMonthRows(true), done = rows.filter(r => r.ym < cur && (r.exp > 0 || r.inc > 0)).slice(-3);
     const avg = done.length ? done.reduce((s, r) => s + r.exp, 0) / done.length : 0, bank = bankAccounts.filter(b => !b.hidden).reduce((s, b) => s + (Number(b.balance) || 0), 0);
     const out = [];
-    if (avg > 0) { const m = bank / avg; out.push({ k: 'Runway', v: (m < 0 ? '0' : m.toFixed(1)) + ' mo', cls: m < 3 ? 'neg' : 'pos', s: `${formatINR(bank)} in the bank ÷ ${formatINR(avg)} average monthly spend`, go: () => switchTab('balancesheet') }); }
-    const agg = getTxnMonthAgg(), a = addMonths(cur, -1), b = addMonths(cur, -2); let best = null;
+    if (avg > 0) { const m = bank / avg; out.push({ k: 'Runway', v: (m < 0 ? '0' : m.toFixed(1)) + ' mo', cls: m < 3 ? 'neg' : 'pos', s: `${formatINR(bank)} in the bank ÷ ${formatINR(avg)} a month (average of the last ${done.length} full month${done.length === 1 ? '' : 's'})`,
+      t: `Runway: bank balance ÷ average monthly spending of ${done.map(r => ymLabel(r.ym)).join(', ')} (EMIs included, investments not). It reacts quickly; the health ratios use 12 months instead.`, go: () => switchTab('balancesheet') }); }
+    const agg = getTxnMonthAgg(), sp = selectedPeriod || '';       // the chosen month, else the last full month of the chosen year, else the last full month
+    let a = addMonths(cur, -1); if (sp.startsWith('M:')) a = sp.slice(2); else if (sp.startsWith('Y:') && a.slice(0, 4) !== sp.slice(2, 6)) a = sp.slice(2, 6) === cur.slice(0, 4) ? cur : `${sp.slice(2, 6)}-12`;
+    const b = addMonths(a, -1); let best = null;
     Object.keys((agg[a] || { cats: {} }).cats).forEach(c => { if (!isSpendCategory(c)) return; const now = agg[a].cats[c] || 0, was = ((agg[b] || { cats: {} }).cats[c]) || 0, d = now - was; if (was > 500 && Math.abs(d) > 1000 && (!best || Math.abs(d) > Math.abs(best.d))) best = { c, d, pct: Math.round(d / was * 100) }; });
-    if (best) out.push({ k: 'Biggest mover', v: `${best.d > 0 ? '▲' : '▼'} ${formatINR(Math.abs(best.d))}`, cls: best.d > 0 ? 'up' : 'down', s: Math.abs(best.pct) > 100 ? `${catLabel(best.c)} swung ${best.d > 0 ? 'higher' : 'lower'} in ${ymLabel(a)} vs ${ymLabel(b)}` : `${best.c} ${best.d > 0 ? 'rose' : 'fell'} ${Math.abs(best.pct)}% in ${ymLabel(a)} vs ${ymLabel(b)}`, go: () => { switchTab('ledger'); const c = document.getElementById('ledgerCatFilter'); if (c) c.value = best.c; setPeriod('M:' + a); } });
+    if (best) out.push({ k: `Biggest mover · ${ymLabel(a, true)} vs ${ymLabel(b, true)}`, t: `The category whose spending changed most between ${ymLabel(b)} and ${ymLabel(a)}`, v: `${best.d > 0 ? '▲' : '▼'} ${formatINR(Math.abs(best.d))}`, cls: best.d > 0 ? 'up' : 'down', s: Math.abs(best.pct) > 100 ? `${catLabel(best.c)} swung ${best.d > 0 ? 'higher' : 'lower'} in ${ymLabel(a)} vs ${ymLabel(b)}` : `${catLabel(best.c)} ${best.d > 0 ? 'rose' : 'fell'} ${Math.abs(best.pct)}% in ${ymLabel(a)} vs ${ymLabel(b)}`, go: () => { switchTab('ledger'); const c = document.getElementById('ledgerCatFilter'); if (c) c.value = best.c; setPeriod('M:' + a); } });
     const pr = getMonthRows(true).filter(r => periodMatchesYm(r.ym)), inc = pr.reduce((s, r) => s + r.inc, 0), ex = pr.reduce((s, r) => s + r.exp, 0);
     if (inc > 0) { const r = (inc - ex) / inc; out.push({ k: 'Savings rate', v: r <= -1 ? '< −100%' : Math.round(r * 100) + '%', cls: r >= 0 ? 'pos' : 'neg', s: r >= 0 ? `${formatINR(inc - ex)} of ${formatINR(inc)} income kept in ${periodLabelText()}` : `spent ${formatINR(ex - inc)} more than you earned in ${periodLabelText()}`, go: () => switchTab('overview') }); }
     try { out.push(budgetInsight()); } catch (e) {}
@@ -11940,9 +12030,9 @@ html[data-theme=aurora]:not([data-mode=light]) .led-select{background:#14152A;co
   function renderAurora() {
     const hb = document.getElementById('heroBand'); if (hb && hb.classList.contains('hidden')) return;      // not on Overview
     const row = document.getElementById('insightRow');
-    if (row) { const list = auroraInsights(); insActs = list.map(i => i.go); row.innerHTML = list.map((i, n) => `<button type="button" class="ins" onclick="insActs[${n}]()"><div class="i-k">${duneEsc(i.k)}</div><div class="i-v ${i.cls}">${duneEsc(i.v)}</div><div class="i-s">${duneEsc(i.s)}</div></button>`).join(''); }
+    if (row) { const list = auroraInsights(); insActs = list.map(i => i.go); row.innerHTML = list.map((i, n) => `<button type="button" class="ins" title="${duneEsc(i.t || i.s)}" onclick="insActs[${n}]()"><div class="i-k">${duneEsc(i.k)}</div><div class="i-v ${i.cls}">${duneEsc(i.v)}</div><div class="i-s">${duneEsc(i.s)}</div></button>`).join(''); }
     try { const sc = document.getElementById('auroraShowcase'); if (sc && !sc.classList.contains('hidden')) { auroraSankeyInfo(duneSankey('auroraSankey')); duneWeek('auroraWeek'); auroraWeekList(); } } catch (e) { console.warn('aurora showcase', e); }
-    try { orbitKick(); } catch (e) {}
+    try { orbitKick(); requestAnimationFrame(dockRoom); } catch (e) {}
   }
 
   function auroraSankeyInfo(sk) {
@@ -11969,23 +12059,11 @@ html[data-theme=aurora]:not([data-mode=light]) .led-select{background:#14152A;co
       `<div class="aur-row"><span class="aur-when ${i.due < today ? 'late' : ''}">${when(i)}</span><span class="aur-what">${duneEsc(i.title)}<small>${duneEsc(i.kind)}${i.via ? ' · ' + duneEsc(i.via) : ''}</small></span><span class="aur-amt">${formatINR(i.amt)}</span><button type="button" onclick="${i.action}">Mark paid</button></div>`).join('') + '</div>';
   }
 
-  // ----- numbers count up when they change
-  function parseMoney(s) { return Number(String(s).replace(/[^\d.-]/g, '')); }
-  function countupInit() {
+  // ----- a changed figure is shown at once, with a short fade
+  function kpiFadeInit() {
     ['kpiBankValue', 'kpiCardValue', 'kpiIncomeValue', 'kpiExpenseValue'].forEach(id => {
-      const el = document.getElementById(id); if (!el || el._cu) return; el._cu = 1; el._last = parseMoney(el.textContent);
-      new MutationObserver(() => {
-        if (el._busy) { if (el.textContent !== el._wr) el._pend = el.textContent; return; }
-        const txt = el.textContent, to = parseMoney(txt), from = el._last; el._last = to;
-        if (REDUCED() || !isFinite(to) || !isFinite(from) || from === to) return;
-        el._busy = true; el._pend = null; const t0 = performance.now(), dur = 750;
-        const step = now => {
-          const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3);
-          if (p < 1) { el._wr = formatINR(Math.round(from + (to - from) * e)); el.textContent = el._wr; requestAnimationFrame(step); }
-          else { el._busy = false; el.textContent = el._pend || txt; el._last = parseMoney(el.textContent); }
-        };
-        requestAnimationFrame(step);
-      }).observe(el, { childList: true, characterData: true, subtree: true });
+      const el = document.getElementById(id); if (!el || el._fade) return; el._fade = 1; let last = el.textContent;
+      new MutationObserver(() => { if (el.textContent === last) return; last = el.textContent; if (!REDUCED() && el.animate) el.animate([{ opacity: .35 }, { opacity: 1 }], { duration: 140, easing: 'ease-out' }); }).observe(el, { childList: true, characterData: true, subtree: true });
     });
   }
 
@@ -12051,7 +12129,7 @@ html[data-theme=aurora]:not([data-mode=light]) .led-select{background:#14152A;co
   }
   function cmdkRun(i) { const it = Cmd.items[i]; if (!it) return; closeCmdk(); try { it.run(); } catch (e) { console.warn(e); } }
 
-  document.addEventListener('DOMContentLoaded', () => { auroraSync(); dockInit(); countupInit(); cmdkInit(); });
+  document.addEventListener('DOMContentLoaded', () => { auroraSync(); dockInit(); kpiFadeInit(); cmdkInit(); dockRoom(); });
   </script>
 </body>
 </html>
