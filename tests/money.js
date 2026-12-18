@@ -49,7 +49,7 @@ module.exports = async ok => {
   await page.evaluate(() => { setNetWorthChartMode('MONTH'); nwSetRange('24'); document.getElementById('netWorthSvgChartContainer').scrollIntoView({ block: 'center', behavior: 'instant' }); });
   const bx = await page.locator('#netWorthSvgChartContainer svg').boundingBox(); await page.mouse.move(bx.x + bx.width * .6, bx.y + bx.height * .5);
   const tip = await page.evaluate(() => document.getElementById('nwTip').innerText); await a.shot('chart');
-  ok(['Financial Net Worth', 'Investments', 'Other Assets', 'Liabilities', 'Total Net Worth'].every(k => tip.includes(k)), 'BUG-04: the tooltip breaks the figure down', tip.replace(/\n/g, ' '));
+  { const n = [...tip.matchAll(/(-?)₹([\d,]+)/g)].map(x => (x[1] ? -1 : 1) * Number(x[2].replace(/,/g, ''))); ok(n.length === 4 && Math.abs(n[0] + n[1] + n[2] - n[3]) <= 2 && /Investments[\s\S]*Assets[\s\S]*Liabilities[\s\S]*Net Worth/.test(tip) && !/Financial/.test(tip), 'the tooltip has four lines that add up', tip.replace(/\n/g, ' ')); }
   ok(await page.evaluate(() => { nwToggle('finNw'); const n = document.querySelectorAll('#netWorthSvgChartContainer path.nwc').length; nwToggle('finNw'); return n === 2 && document.querySelectorAll('#netWorthSvgChartContainer path.nwc').length === 3; }), 'BUG-04: a legend click hides and shows a line');
   // ---- the ledger asleep: saved figures stay on screen
   await page.waitForFunction(() => pftSaveState === 'saved' && !pftDrive.dirty, null, { timeout: 15000 }); ok(Object.keys(state.data.settings.realisedPnl.months).length === 5, 'the P&L is saved to Drive with the rest');

@@ -1660,7 +1660,7 @@ html{scrollbar-gutter:stable}
       </div>
 
       <div id="gateError" class="hidden p-3 rounded bg-[#EAF1FF] border border-[#D6DFEE] text-xs text-[#0254EC] leading-relaxed"></div>
-      <div class="pft-ver">Version 86 · 18 Dec 2026</div>
+      <div class="pft-ver">Version 87 · 18 Dec 2026</div>
     </div>
   </div>
 
@@ -3186,7 +3186,7 @@ html{scrollbar-gutter:stable}
           <button onclick="resetAllData()" class="px-3 py-2 rounded border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-800 cursor-pointer">Erase all my data</button>
         </div>
       </div>
-      <div class="pft-ver">Tracker Version 86 · 18 Dec 2026</div>
+      <div class="pft-ver">Tracker Version 87 · 18 Dec 2026</div>
     </div>
   </div>
 
@@ -9756,7 +9756,9 @@ html{scrollbar-gutter:stable}
       const at = e => {
         const m = svg.getScreenCTM(); if (!m) return;
         const x = (e.clientX - m.e) / m.a, i = Math.max(0, Math.min(n - 1, Math.round((x - padL) / ((w - padL - padR) / Math.max(1, n - 1))))), p = pts[i], row = (l, v, c) => v === null || v === undefined || !Number.isFinite(v) ? '' : `<div><span class="${c || ''}">${l}</span><b>${formatINR(v)}</b></div>`;
-        tip.innerHTML = `<strong>${p.label}</strong>${row('Financial Net Worth', p.finNw, 'nwc-fin')}${row('Investments', p.port, 'nwc-port')}${row('Other Assets', p.oth)}${p.loans !== undefined ? row('Liabilities (cards + loans)', (p.cards || 0) + (p.loans || 0)) : p.finNw !== null ? row('Other assets less loans', p.totNw - p.finNw) : ''}${row('Total Net Worth', p.totNw, 'nwc-tot')}${p.finNw === null ? '<em>Before your first entry here: only the portfolio is known</em>' : ''}`;
+        // Investments + Assets − Liabilities = Net Worth, for every month. Imported months hold no split of what was owed, so they show assets after liabilities.
+        const owed = p.loans === undefined ? null : (p.cards || 0) + (p.loans || 0), known = p.totNw !== null;
+        tip.innerHTML = `<strong>${p.label}</strong>${row('Investments', p.port, 'nwc-port')}${!known ? '' : owed === null ? row('Assets less liabilities', p.totNw - p.port) : row('Assets (bank, deposits, car…)', p.totNw + owed - p.port) + row('Liabilities (cards + loans)', -owed)}${row('Net Worth', p.totNw, 'nwc-tot')}${known ? '' : '<em>Before your first entry here: only the portfolio is known</em>'}`;
         const r = box.getBoundingClientRect(), px = getX(i) * m.a + m.e - r.left; tip.classList.add('on');
         tip.style.left = Math.max(0, Math.min(r.width - tip.offsetWidth, px + (px > r.width / 2 ? -tip.offsetWidth - 12 : 12))) + 'px';
         cross.setAttribute('x1', getX(i)); cross.setAttribute('x2', getX(i)); cross.setAttribute('visibility', 'visible');
