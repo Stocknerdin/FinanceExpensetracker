@@ -6051,11 +6051,6 @@ html{scrollbar-gutter:stable}
       const n = getActualTxnCountForEntity(id, x.txnsCount || x.entries), pays = transactions.filter(t => t.cardId === id && t.accountId !== id).length, rec = recurringItems.filter(i => i.paidVia === id || i.accountId === id || i.cardId === id).length;
       return [s(n, 'transaction'), s(pays, 'card bill payment'), s(rec, 'recurring item')].filter(Boolean).join(', ');
     }
-    function entityDelBtn(id) {
-      const use = entityUse(id);
-      return use ? `<button type="button" class="cat-del-locked" aria-disabled="true" onclick="deleteEntity('${id}')" title="Can’t be deleted: still used by ${use}. Use Edit → Hide if it is closed.">🔒 Delete</button>`
-        : `<button type="button" onclick="deleteEntity('${id}')" class="px-2.5 py-1 rounded bg-rose-50 text-rose-800 text-[11px] font-semibold cursor-pointer" title="Nothing uses it, so it can be deleted">Delete</button>`;
-    }
     function deleteEntity(id) {
       const use = entityUse(id);
       if (use) { notify(`“${getAccountOrCardName(id)}” can’t be deleted: it is still used by ${use}. If it is closed, choose Edit → Hide.`, 'error', { duration: 7000 }); return; }
@@ -6123,7 +6118,6 @@ html{scrollbar-gutter:stable}
               <div class="flex items-center justify-between text-xs pt-1">
                 <span class="text-[#717783] font-medium">${txnCount} txns${hist ? ' this month' : ''}</span>
                 <div class="flex items-center gap-1.5">
-                  ${entityDelBtn(b.id)}
                   <button onclick="openEditBankOrCardModal('BANK', '${b.id}')" class="px-2.5 py-1 rounded bg-white hover:bg-[#F4F7FD] border border-[#D6DFEE] text-[#25242F] text-[11px] font-semibold cursor-pointer transition" title="Rename, change details, or hide (closed)">Edit</button>
                   <button onclick="filterLedgerByAccount('${b.id}')" class="text-[#0254EC] font-semibold hover:underline text-[11px] ml-0.5 cursor-pointer">Txns →</button>
                 </div>
@@ -6228,7 +6222,6 @@ html{scrollbar-gutter:stable}
                   <button onclick="openPayCardModal('${c.id}')" class="px-2.5 py-1 rounded bg-[#0E6245] hover:bg-[#0B4F37] text-white text-[11px] font-semibold cursor-pointer transition">Mark Paid</button>
                   <button onclick="openCardStatements('${c.id}')" class="px-2.5 py-1 rounded bg-white hover:bg-[#F4F7FD] border border-[#D6DFEE] text-[#25242F] text-[11px] font-semibold cursor-pointer transition">Statements</button>
                   ${c.stmt ? `<button onclick="openStmtArrived('${c.id}')" class="px-2.5 py-1 rounded bg-white hover:bg-[#F4F7FD] border border-[#D6DFEE] text-[#25242F] text-[11px] font-semibold cursor-pointer transition" title="Enter the dates from a new bill">Statement arrived</button>` : ''}
-                  ${entityDelBtn(c.id)}
                   <button onclick="openEditBankOrCardModal('CARD', '${c.id}')" class="px-2.5 py-1 rounded bg-white hover:bg-[#F4F7FD] border border-[#D6DFEE] text-[#25242F] text-[11px] font-semibold cursor-pointer transition" title="Rename, change details, or hide (closed)">Edit</button>
                   <button onclick="filterLedgerByAccount('${c.id}')" class="text-[#0254EC] font-semibold hover:underline text-[11px] cursor-pointer">Transactions →</button>
                 </div>
