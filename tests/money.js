@@ -67,5 +67,14 @@ module.exports = async ok => {
   const arch = await b.page.evaluate(async k => { plOpen(); document.getElementById('plKey').value = k; await plCheck(); plNew.map['m1:Stocks'] = 'I1'; plConnect(); const r = getMonthRows().find(x => x.ym === '2025-03'); return { r, led: assetHistory['2025-03'].inv.I1.value, pnl: realisedPnl() }; }, KEY);
   ok(arch.r.port === 360000 - 260000 + arch.led && arch.r.nw === 700000 - 260000 + arch.led, 'an imported month swaps in the ledger value for the linked row only', JSON.stringify([arch.r.port, arch.led]));
   ok(!Object.keys(arch.pnl).length && !b.state.errors.length, 'a ledger without the P&L update still works', b.state.errors.join(' | ')); await b.close();
+  // ---- a portfolio made again in the ledger (new key), and one that is gone
+  const two = k => ({ v: 1, at: '2026-12-18T05:00:00Z', pnl: {}, lines: k.map(([key, cat, value]) => ({ key, cat, pf: 'Me', cost: value - 10, value, hist: { '2026-10': [value - 10, value - 5] } })) });
+  const seen = { now: two([['m1:Stocks', 'Stocks', 1000], ['m1:MF', 'MF', 500]]) }, c = await open({ ledger: () => seen.now, edit: d => { d.manualInvestments = []; d.assetHistory = {}; } });
+  const rows = () => c.page.evaluate(() => manualInvestments.map(i => `${i.cat} ${i.value}`).sort().join()), sync = () => c.page.evaluate(() => plSync(true));
+  await c.page.evaluate(async k => { plOpen(); document.getElementById('plKey').value = k; await plCheck(); plConnect(); }, KEY); ok(await rows() === 'MF 500,Stocks 1000', 'the link adds one row per line', await rows());
+  seen.now = two([['m2:Stocks', 'Stocks', 1100], ['m2:MF', 'MF', 550]]); await sync(); ok(await rows() === 'MF 550,Stocks 1100', 'a portfolio made again replaces the old one, nothing counts twice', await rows());
+  await c.page.evaluate(() => { manualInvestments.push({ id: 'OLD', cat: 'Stocks', name: 'Me – Stocks & ETFs', cost: 1, value: 900 }, { id: 'MINE', cat: 'Gold', name: 'Ring', cost: 1, value: 70 }); appSettings.ledger.map['m1:Stocks'] = 'OLD'; assetHistory['2026-10'].inv.OLD = { cost: 1, value: 900 }; });
+  await sync(); ok(await rows() === 'Gold 70,MF 550,Stocks 1100' && await c.page.evaluate(() => !assetHistory['2026-10'].inv.OLD && Object.keys(appSettings.ledger.map).length === 2), 'a doubled row left from before is removed, typed rows stay', await rows());
+  seen.now = two([]); await sync(); ok(await rows() === 'Gold 70,MF 550,Stocks 1100', 'an empty answer removes nothing', await rows()); ok(!c.state.errors.length, 'no script errors', c.state.errors.join(' | ')); await c.close();
 };
 if (require.main === module) require('./run').one(module.exports);

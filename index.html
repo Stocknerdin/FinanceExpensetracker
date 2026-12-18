@@ -1660,7 +1660,7 @@ html{scrollbar-gutter:stable}
       </div>
 
       <div id="gateError" class="hidden p-3 rounded bg-[#EAF1FF] border border-[#D6DFEE] text-xs text-[#0254EC] leading-relaxed"></div>
-      <div class="pft-ver">Version 85 · 18 Dec 2026</div>
+      <div class="pft-ver">Version 86 · 18 Dec 2026</div>
     </div>
   </div>
 
@@ -3011,9 +3011,6 @@ html{scrollbar-gutter:stable}
           <button type="button" id="acHideModalBtn" onclick="toggleHideFromEditModal()" class="px-4 py-2.5 rounded-xl bg-[#FEF3C7] hover:bg-[#FDE68A] border border-[#FCD34D] text-[#92400E] text-xs font-bold cursor-pointer transition">
             Hide Account (Closed)
           </button>
-          <button type="button" id="acDeleteModalBtn" onclick="deleteAccountOrCardFromModal()" class="px-3.5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-800 text-xs font-bold cursor-pointer transition hidden">
-            Delete Permanently
-          </button>
         </div>
         <div class="flex items-center gap-3 ml-auto">
           <button type="button" onclick="closeModal('accountCardEditModal')" class="px-3 py-2 text-xs font-semibold text-[#475569] hover:text-[#0F172A] cursor-pointer">Close</button>
@@ -3189,7 +3186,7 @@ html{scrollbar-gutter:stable}
           <button onclick="resetAllData()" class="px-3 py-2 rounded border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-800 cursor-pointer">Erase all my data</button>
         </div>
       </div>
-      <div class="pft-ver">Tracker Version 85 · 18 Dec 2026</div>
+      <div class="pft-ver">Tracker Version 86 · 18 Dec 2026</div>
     </div>
   </div>
 
@@ -6045,19 +6042,6 @@ html{scrollbar-gutter:stable}
       renderBanksTab();
     }
 
-    // what still uses an account or card, in words ('' = nothing, so it can be deleted)
-    function entityUse(id) {
-      const x = bankAccounts.find(b => b.id === id) || creditCards.find(c => c.id === id) || {}, s = (n, w) => n ? `${n} ${w}${n === 1 ? '' : 's'}` : '';
-      const n = getActualTxnCountForEntity(id, x.txnsCount || x.entries), pays = transactions.filter(t => t.cardId === id && t.accountId !== id).length, rec = recurringItems.filter(i => i.paidVia === id || i.accountId === id || i.cardId === id).length;
-      return [s(n, 'transaction'), s(pays, 'card bill payment'), s(rec, 'recurring item')].filter(Boolean).join(', ');
-    }
-    function deleteEntity(id) {
-      const use = entityUse(id);
-      if (use) { notify(`“${getAccountOrCardName(id)}” can’t be deleted: it is still used by ${use}. If it is closed, choose Edit → Hide.`, 'error', { duration: 7000 }); return; }
-      bankAccounts = bankAccounts.filter(x => x.id !== id); creditCards = creditCards.filter(x => x.id !== id);
-      ['ledgerAccFilter'].forEach(k => { const el = document.getElementById(k); if (el) delete el.dataset.init; });
-      renderGlobalTopKpis(); renderBanksTab();
-    }
     function getActualTxnCountForEntity(entityId, fallbackCount) {
       const ledgerMatches = transactions.filter(t => t.accountId === entityId).length;
       if (fallbackCount && fallbackCount > ledgerMatches) return fallbackCount;
@@ -6252,7 +6236,6 @@ html{scrollbar-gutter:stable}
       const dueCol = document.getElementById('acDueDayCol');
       const numRow = document.getElementById('acNumberDueRow');
       const hideBtn = document.getElementById('acHideModalBtn');
-      const delBtn = document.getElementById('acDeleteModalBtn');
       const noteBox = document.getElementById('acProtectionNoteBox');
 
       if (entityType === 'BANK') {
@@ -6294,15 +6277,8 @@ html{scrollbar-gutter:stable}
         hideBtn.textContent = bank.hidden ? 'Unhide Account' : 'Hide Account (Closed)';
         hideBtn.classList.toggle('hidden', isNew);
 
-        if (!isNew && entityUse(entityId)) {
-          delBtn.classList.add('hidden');
-          noteBox.className = 'p-3.5 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] text-xs text-[#92400E] leading-relaxed';
-          noteBox.innerHTML = `<strong>Note:</strong> Because "${bank.name}" is still used by <strong>${entityUse(entityId)}</strong>, permanent <strong>Cancel/Delete</strong> is disabled to preserve your ledger history. If this account/card is closed, click <strong>"Hide Account (Closed)"</strong> below so it won't appear on screen.`;
-        } else {
-          delBtn.classList.toggle('hidden', isNew);
-          noteBox.className = 'p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#475569] leading-relaxed';
-          noteBox.innerHTML = `<strong>Note:</strong> 0 past transactions are recorded on this account. You can either <strong>Hide</strong> it or click <strong>Delete Permanently</strong> to remove it.`;
-        }
+        noteBox.className = 'p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#475569] leading-relaxed';
+        noteBox.innerHTML = isNew ? '<strong>Note:</strong> You can change any of this later.' : `<strong>Note:</strong> ${pastTxns} past transaction${pastTxns === 1 ? '' : 's'} on this account. If it is closed, click <strong>"Hide Account (Closed)"</strong>: it leaves the screen and your history stays.`;
       } else {
         const card = creditCards.find(c => c.id === entityId) || {
           id: entityId,
@@ -6351,15 +6327,8 @@ html{scrollbar-gutter:stable}
         hideBtn.textContent = card.hidden ? 'Unhide Account' : 'Hide Account (Closed)';
         hideBtn.classList.toggle('hidden', isNew);
 
-        if (!isNew && entityUse(entityId)) {
-          delBtn.classList.add('hidden');
-          noteBox.className = 'p-3.5 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] text-xs text-[#92400E] leading-relaxed';
-          noteBox.innerHTML = `<strong>Note:</strong> Because "${card.name}" is still used by <strong>${entityUse(entityId)}</strong>, permanent <strong>Cancel/Delete</strong> is disabled to preserve your ledger history. If this account/card is closed, click <strong>"Hide Account (Closed)"</strong> below so it won't appear on screen.`;
-        } else {
-          delBtn.classList.toggle('hidden', isNew);
-          noteBox.className = 'p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#475569] leading-relaxed';
-          noteBox.innerHTML = `<strong>Note:</strong> 0 past transactions are recorded on this credit card. You can either <strong>Hide</strong> it or click <strong>Delete Permanently</strong> to remove it.`;
-        }
+        noteBox.className = 'p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#475569] leading-relaxed';
+        noteBox.innerHTML = isNew ? '<strong>Note:</strong> You can change any of this later.' : `<strong>Note:</strong> ${pastTxns} past transaction${pastTxns === 1 ? '' : 's'} on this credit card. If it is closed, click <strong>"Hide Account (Closed)"</strong>: it leaves the screen and your history stays.`;
       }
 
       document.getElementById('acDisplayNameInput').placeholder = entityType === 'BANK' ? 'e.g. HDFC Bank Savings' : 'e.g. HDFC Millennia Credit Card';
@@ -6464,12 +6433,6 @@ html{scrollbar-gutter:stable}
       closeModal('accountCardEditModal');
       renderGlobalTopKpis();
       renderBanksTab();
-    }
-
-    function deleteAccountOrCardFromModal() {
-      const id = document.getElementById('acEditEntityId').value;
-      closeModal('accountCardEditModal');
-      window.deleteEntity(id);
     }
 
     // =========================================================================
@@ -10076,8 +10039,29 @@ html{scrollbar-gutter:stable}
     }
     const plName = l => `${l.pf} – ${xiLabelOf(l.cat)}`;
     // Writes the ledger's figures into the rows. Months before the ledger's first one keep what they had.
+    // Lines the ledger has stopped sending (a portfolio deleted, made again, or no longer ticked there) must not stay and count twice.
+    // Made again: the new line takes over the row. Otherwise the row goes; the figures typed before the link stay in L.before.
+    function plDropStale(d) {
+      const L = appSettings.ledger; if (!d.lines.length) return;                              // an empty answer is no reason to remove anything
+      const sent = new Set(d.lines.map(l => l.key)), rowOf = k => manualInvestments.find(i => i.id === L.map[k]);
+      let stale = Object.keys(L.map).filter(k => !sent.has(k) && L.map[k]);
+      d.lines.filter(l => L.map[l.key] === undefined).forEach(l => {
+        const same = stale.filter(k => k.split(':')[1] === l.key.split(':')[1]), alone = d.lines.filter(x => L.map[x.key] === undefined && x.cat === l.cat).length === 1;
+        const k = same.find(x => (rowOf(x) || {}).name === plName(l)) || (same.length === 1 && alone ? same[0] : ''); if (!k) return;
+        const id = L.map[l.key] = L.map[k]; delete L.map[k]; stale = stale.filter(x => x !== k);
+        const was = (L.before || {}).hist || {};
+        Object.keys(assetHistory).forEach(m => { const inv = (assetHistory[m] || {}).inv; if (!inv || !inv[id]) return; if ((was[m] || {})[id]) inv[id] = was[m][id]; else delete inv[id]; });
+      });
+      const keep = new Set(d.lines.map(l => L.map[l.key]).filter(Boolean));
+      stale.forEach(k => {
+        const id = L.map[k]; delete L.map[k]; if (keep.has(id)) return;
+        manualInvestments = manualInvestments.filter(i => i.id !== id);
+        Object.keys(assetHistory).forEach(m => { const inv = (assetHistory[m] || {}).inv; if (inv) delete inv[id]; });
+      });
+    }
     function plApply(d) {
       const L = appSettings.ledger, cur = currentYm(), added = [];
+      plDropStale(d);
       d.lines.forEach(l => {
         if (L.map[l.key] === '') return;                                                       // "don't add"
         if (L.map[l.key] === undefined) {                                                      // something new in the ledger: an empty row of that category, else a new one
@@ -11479,7 +11463,6 @@ html{scrollbar-gutter:stable}
     });
     withUndo('deleteManualInvEntry', idx => manualInvestments[idx] ? `"${manualInvestments[idx].name.split(' (')[0]}"` : 'Investment');
     withUndo('deleteCategoryRule', idx => categoryRules[idx] ? `Rule "${subLabel(categoryRules[idx].sub)}"` : 'Rule');
-    withUndo('deleteEntity', id => `"${getAccountOrCardName(id)}"`);
     withUndo('deleteOtherAsset', idx => otherAssets[idx] ? `"${otherAssets[idx].name}"` : 'Asset');
     withUndo('deleteCategory', cat => `Category "${catLabel(cat)}"`);
 

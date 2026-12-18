@@ -29,10 +29,8 @@ module.exports = async ok => {
   await ev(n => window.deleteTransaction(transactions.find(x => x.remarks === n).id), name);
   // ---- BUG-03
   await ev(() => switchTab('banks'));
-  const del = await ev(() => ['B1', 'B2', 'B3', 'C1', 'C2'].map(id => [id, entityUse(id)]));
-  ok(del[0][1] && !del[1][1] && /recurring item/.test(del[2][1]) && del[3][1] && !del[4][1], 'BUG-03: accounts in use are locked, a loan counts as use', JSON.stringify(del));
-  ok(await ev(() => { window.deleteEntity('B1'); window.deleteEntity('B3'); return bankAccounts.length; }) === 3, 'BUG-03: a locked account is not deleted'); await a.shot('banks');
-  ok(await page.locator('#tab-banks button:has-text("Delete")').count() === 0, 'bank and card tiles have no Delete button'); await ev(() => openEditBankOrCardModal('BANK', 'B2')); await page.click('#acDeleteModalBtn'); ok(await ev(() => !bankAccounts.some(b => b.id === 'B2')), 'BUG-03: an unused account can be deleted'); await page.locator('.toast-action').last().click(); ok(await ev(() => bankAccounts.some(b => b.id === 'B2')), 'BUG-03: and brought back with Undo');
+  ok(await page.locator('#tab-banks button:has-text("Delete")').count() === 0, 'bank and card tiles have no Delete button'); await a.shot('banks');
+  for (const [t, id] of [['BANK', 'B2'], ['CARD', 'C2'], ['BANK', 'B1']]) { await ev(([x, y]) => openEditBankOrCardModal(x, y), [t, id]); const s = await page.locator('#accountCardEditModal').innerText(); ok(!/delete/i.test(s) && /Hide Account/.test(s), `the Edit window of ${id} offers Hide, not Delete`); await ev(() => closeModal('accountCardEditModal')); }
   // ---- categories
   await ev(() => switchTab('category')); await page.click('button[onclick="addCategory()"]'); ok(await ev(() => document.getElementById('newCatName').getAttribute('aria-invalid') === 'true'), 'UI-05: an empty category name is marked');
   await page.click('button[onclick="addNewCategoryMappingRule()"]'); ok(await ev(() => document.getElementById('newRuleSubCat').getAttribute('aria-invalid') === 'true'), 'UI-05: an empty sub-category name is marked');
