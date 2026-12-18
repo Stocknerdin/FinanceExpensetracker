@@ -1,0 +1,4 @@
+tests/out/
+index-no-signin.html
+*backup*.json
+finance-tracker-data*.json
