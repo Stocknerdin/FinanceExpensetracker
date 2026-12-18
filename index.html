@@ -865,7 +865,7 @@ tr.stmt-check .stmt-amt{border-color:#F59E0B;box-shadow:0 0 0 2px rgba(245,158,1
 .gm-table table{width:100%;border-collapse:collapse;font-size:11px}
 .gm-table th{position:sticky;top:0;background:#F4F7FD;text-align:left;padding:7px 8px;font-weight:700;color:#393F49;z-index:1}
 .gm-table td{padding:6px 8px;border-top:1px solid #EEF2F8;vertical-align:top;color:#25242F}
-.gm-table .r{text-align:right}.gm-table .nw{white-space:nowrap}
+.gm-table th.gm-sort{cursor:pointer;user-select:none;white-space:nowrap}.gm-table th.gm-sort:hover,.gm-table th.gm-sort.on{color:#1E6BFF}.gm-table .gm-arr{opacity:.55;font-size:10px}.gm-table th.on .gm-arr{opacity:1}.gm-table .r{text-align:right}.gm-table .nw{white-space:nowrap}
 .gm-desc{font-weight:600;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gm-sub{font-size:10px;color:#717783;max-width:240px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gm-dupnote{font-size:10px;font-weight:700;color:#92400E}
@@ -880,6 +880,7 @@ select.gm-need{border-color:#F59E0B!important;box-shadow:0 0 0 2px rgba(245,158,
 [data-theme="aurora"] .gm-h,[data-theme="aurora"] .gm-top,[data-theme="aurora"] .gm-table td{color:#E8ECF8}
 [data-theme="aurora"] .gm-p,[data-theme="aurora"] .gm-link,[data-theme="aurora"] .gm-btns label{color:#B8C0D8}
 [data-theme="aurora"] .gm-table th{background:#1A2342;color:#C9D2EA}
+[data-theme="aurora"]:not([data-mode=light]) .gm-table th.gm-sort:hover,[data-theme="aurora"]:not([data-mode=light]) .gm-table th.gm-sort.on{color:#7FB0FF}
 [data-theme="aurora"] .gm-table td{border-color:rgba(255,255,255,.07)}
 [data-theme="aurora"] .gm-table select,[data-theme="aurora"] .gm-btns select,[data-theme="aurora"] .gm-amt,[data-theme="aurora"] .gm-btns button:not(.gm-primary),[data-theme="aurora"] .gm-foot button:not(.gm-primary){background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.18);color:#E8ECF8}
 [data-theme="aurora"] tr.gm-dup{background:rgba(245,158,11,.12)}
@@ -8448,7 +8449,7 @@ window.pftTouch = matchMedia('(pointer: coarse)').matches;
         let m = gmLedgerMatch(msg.id, r.date, r.amount);
         if (!m && r.sub === 'Credit Card Bill') { const near = cardPayNear(r.cardId || '', r.amount, r.date); if (near) m = { t: near, why: 'this card payment is already recorded' }; }
         if (m) { r.dup = true; r.match = `${m.t.sub} · ${getAccountShortBadge(m.t.accountId).label || m.t.accountId} (${m.why})`; }
-        rows.push(Object.assign(base, r, { accId, include: !r.dup && !!accId, sentence: p.sentence, last4: p.last4, mail: text.slice(0, 1500) }));
+        rows.push(Object.assign(base, r, { accId, include: !r.dup && !!accId && r.sub !== 'Others', sentence: p.sentence, last4: p.last4, mail: text.slice(0, 1500) }));
       });
       if (range) { rows.forEach(r => { if (r.date < opts.from || r.date > opts.to) { r.include = false; r.outside = true; } }); }
       return { rows, skipped, stmts, found: ids.length, range: range ? { from: opts.from, to: opts.to } : null };
@@ -8549,23 +8550,38 @@ window.pftTouch = matchMedia('(pointer: coarse)').matches;
           <td>${x.done ? '<span class="gm-done">Recorded ✓</span>' : `<button type="button" class="gm-primary" onclick="gmConfirmStmt(${k})">Confirm</button>`}</td></tr>`).join('')}</tbody></table>
           <p class="gm-stmts-n">Confirming gives that card the bill’s own statement and due dates; the amount is checked against your ledger.</p></div>` : '';
       box.innerHTML = `${gmRangeHtml('gmFrom2', 'gmTo2', 'gmRangeBtn2')}${stHtml}${filt}
-        <div class="gm-top">${gmState.range ? `Between <b>${shortDate(gmState.range.from)}</b> and <b>${shortDate(gmState.range.to)}</b>: ` : ''}<b>${nNew}</b> transaction(s) not in your ledger yet${nDup ? `, <b>${nDup}</b> already there (shown un-ticked)` : ''}. Check the sub-category, then press <b>Add to ledger</b>.
+        <div class="gm-top">${gmState.range ? `Between <b>${shortDate(gmState.range.from)}</b> and <b>${shortDate(gmState.range.to)}</b>: ` : ''}<b>${nNew}</b> transaction(s) not in your ledger yet${nDup ? `, <b>${nDup}</b> already there (shown un-ticked)` : ''}${rows.some(r => !r.dup && r.sub === 'Others') ? '. Lines with sub-category <b>Others</b> start un-ticked — choose a sub-category to tick them' : ''}. Check the sub-category, then press <b>Add to ledger</b>.
           <span class="gm-warn"></span></div>
         <div class="gm-table"><table>
-          <thead><tr><th><input type="checkbox" id="gmAllBox" onchange="gmToggleAll(this.checked)" title="Tick / untick all (duplicates stay as they are)"></th><th>Date</th><th>Account</th><th>Description</th><th>Sub-category</th><th>Type</th><th class="r">Amount (₹)</th></tr></thead>
-          <tbody>${rows.map((r, i) => !show(r) ? '' : `<tr class="${r.dup ? 'gm-dup' : ''}" data-row="${i}">
+          <thead><tr><th><input type="checkbox" id="gmAllBox" onchange="gmToggleAll(this.checked)" title="Tick / untick all (duplicates stay as they are)"></th>${gmSortTh('date', 'Date')}${gmSortTh('acc', 'Account')}${gmSortTh('desc', 'Description')}${gmSortTh('sub', 'Sub-category')}${gmSortTh('flow', 'Type')}${gmSortTh('amount', 'Amount (₹)', 'r')}</tr></thead>
+          <tbody>${gmSortedIdx(accName).map(i => { const r = rows[i]; return !show(r) ? '' : `<tr class="${r.dup ? 'gm-dup' : ''}" data-row="${i}">
             <td><input type="checkbox" ${r.include ? 'checked' : ''} onchange="gmSet(${i}, 'include', this.checked)"></td>
             <td class="nw">${fmtD(r.date)}</td>
             <td><select onchange="gmSetAcc(${i}, this.value)" class="${r.accId ? '' : 'gm-need'}">${gmAccOptions(r.accId)}</select></td>
             <td><div class="gm-desc" title="${duneEsc(r.sentence || r.subject)}">${duneEsc(r.desc)}</div><div class="gm-sub">${duneEsc(r.subject).slice(0, 80)}</div>${r.mail ? `<details class="gm-mail"><summary>show email</summary><div>${duneEsc(r.mail)}</div></details>` : ''}${r.dup ? `<div class="gm-dupnote">Duplicate — already in ledger: ${duneEsc(r.match || 'an entry')}</div>` : ''}</td>
             <td><select data-i="${i}" class="gm-cat" onchange="gmSetSub(${i}, this.value)">${subs}</select>${r.sub === 'Credit Card Bill' ? `<div class="refund-pick">Pays <select onchange="gmState.rows[${i}].cardId = this.value; gmSyncBtn()"><option value="">— which card? —</option>${creditCards.filter(c => !c.hidden || c.id === r.cardId).map(c => `<option value="${c.id}" ${c.id === r.cardId ? 'selected' : ''}>${duneEsc(c.name)}</option>`).join('')}</select>${!r.accId || creditCards.some(c => c.id === r.accId) ? '<div class="gm-dupnote">Choose the bank account it was paid from.</div>' : ''}</div>` : ''}${isRefundSub(r.sub) ? `<div class="refund-pick">Reduces <select onchange="gmState.rows[${i}].cat = this.value">${refundCatOptions(r.cat)}</select></div>` : ''}</td>
             <td><select onchange="gmSet(${i}, 'flow', this.value)">${['Expense', 'Income', 'Transfer'].map(f => `<option ${f === r.flow ? 'selected' : ''}>${f}</option>`).join('')}</select></td>
-            <td class="r"><input class="gm-amt" inputmode="decimal" value="${r.amount.toFixed(2)}" onchange="gmSet(${i}, 'amount', this.value)"></td></tr>`).join('')}</tbody></table></div>
+            <td class="r"><input class="gm-amt" inputmode="decimal" value="${r.amount.toFixed(2)}" onchange="gmSet(${i}, 'amount', this.value)"></td></tr>`; }).join('')}</tbody></table></div>
         ${!rows.length ? '<div class="gm-top">No bank, card or EMI transactions in these emails.</div>' : ''}${skipped.length ? `<details class="gm-skipped"><summary>${skipped.length} email(s) left out (not bank / card / EMI transactions, FASTag, OTPs, statements…)</summary><ul>${skipped.slice(0, 80).map((x, k) => `<li><b>${duneEsc(x.subject || '(no subject)').slice(0, 90)}</b> — ${duneEsc(x.why)}${x.p ? ` · ${formatINR(x.p.amount, 2)} <button type="button" class="gm-anyway" onclick="gmReviewAnyway(${k})">Review anyway</button>` : ''}${x.mail ? `<details class="gm-mail"><summary>show email</summary><div>${duneEsc(x.mail)}</div></details>` : ''}</li>`).join('')}</ul></details>` : ''}`;
       box.querySelectorAll('select.gm-cat').forEach(sel => { sel.value = rows[+sel.dataset.i].sub; });
       if (fl && !rows.some(show)) { gmState.accFilter = ''; gmRenderReview(); return; }
       box.scrollTop = keep[0]; const tw = box.querySelector('.gm-table'); if (tw) tw.scrollTop = keep[1]; const mp = box.closest('.modal-panel, [class*="overflow-y-auto"]'); if (mp) mp.scrollTop = keep[2];
       gmSyncBtn();
+    }
+    // sorting the review table: click a column heading (again to reverse, a third time for email order)
+    function gmSortTh(k, label, cls) {
+      const s = (gmState && gmState.sort) || {}, on = s.k === k;
+      return `<th class="gm-sort${cls ? ' ' + cls : ''}${on ? ' on' : ''}" aria-sort="${on ? (s.dir > 0 ? 'ascending' : 'descending') : 'none'}" onclick="gmSortBy('${k}')" title="Sort by ${label}">${label}<span class="gm-arr">${on ? (s.dir > 0 ? ' ▲' : ' ▼') : ' ⇅'}</span></th>`;
+    }
+    function gmSortBy(k) {
+      if (!gmState) return; const s = gmState.sort || {};
+      gmState.sort = s.k !== k ? { k, dir: k === 'amount' ? -1 : 1 } : (s.dir === (k === 'amount' ? -1 : 1) ? { k, dir: -s.dir } : null);
+      gmRenderReview();
+    }
+    function gmSortedIdx(accName) {
+      const rows = gmState.rows, idx = rows.map((_, i) => i), s = gmState.sort; if (!s) return idx;
+      const key = r => s.k === 'amount' ? r.amount : s.k === 'date' ? r.date : s.k === 'acc' ? (r.accId ? accName(r.accId) : '') : s.k === 'desc' ? (r.desc || '') : s.k === 'sub' ? (r.sub || '') : (r.flow || '');
+      return idx.sort((a, b) => { const x = key(rows[a]), y = key(rows[b]), c = typeof x === 'number' ? x - y : String(x).localeCompare(String(y), undefined, { sensitivity: 'base' }); return c ? c * s.dir : rows[a].date.localeCompare(rows[b].date) || a - b; });
     }
     function gmShown(r) { const fl = (gmState && gmState.accFilter) || ''; return !fl || (fl === '__none' ? !r.accId : r.accId === fl); }
     function gmReady(r) { return r.include && r.accId && !(r.sub === 'Credit Card Bill' && creditCards.some(c => c.id === r.accId)); }
@@ -8602,7 +8618,7 @@ window.pftTouch = matchMedia('(pointer: coarse)').matches;
       const same = accId && r.last4 ? gmState.rows.filter(x => x !== r && !x.accId && x.last4 === r.last4) : [];
       if (accId && r.last4) { const g = gmSettings(); g.cardMap = Object.assign({}, g.cardMap, { [r.last4]: accId }); }      // remembered for next time
       [r, ...same].forEach(x => {
-        x.accId = accId; if (accId && !x.dup) x.include = true;
+        x.accId = accId; if (accId && !x.dup && x.sub !== 'Others') x.include = true;
         const m = gmLedgerMatch(x.gid, x.date, x.amount);
         x.dup = !!m; if (m) { x.match = `${m.t.sub} · ${getAccountShortBadge(m.t.accountId).label || m.t.accountId} (${m.why})`; x.include = false; }
       });
