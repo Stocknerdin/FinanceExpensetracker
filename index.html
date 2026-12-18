@@ -1600,6 +1600,13 @@ html[data-theme=aurora]:not([data-mode=light]) .nwc.nwc-tot,html[data-theme=auro
 html[data-theme=aurora]:not([data-mode=light]) .nwc-dot{fill:#0C0D18}html[data-theme=aurora]:not([data-mode=light]) .nw-lg{color:#D7DCEF}
 html[data-theme=aurora]:not([data-mode=light]) .nw-tip{background:#14152A;color:#E8ECF8;border-color:rgba(255,255,255,.16)}html[data-theme=aurora]:not([data-mode=light]) .nw-tip .nwc-port{color:#6EE7B7}html[data-theme=aurora]:not([data-mode=light]) .nw-tip .nwc-tot{color:#F0ABFC}
 html[data-theme=aurora]:not([data-mode=light]) .nw-range select{background:#14152A;color:#E8ECF8;border-color:rgba(255,255,255,.18)}html[data-theme=aurora]:not([data-mode=light]) .pl-badge{background:rgba(52,211,153,.15);color:#6EE7B7}
+/* ledger chips, field messages */
+.led-chip{display:inline-flex;align-items:center;max-width:200px;padding:4px 10px;border-radius:7px;border:1px solid #D6DFEE;background:#fff;color:#25242F;font-size:12px;font-weight:500;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.led-chip::after{content:'▾';margin-left:7px;opacity:.5;font-size:10px}.led-chip:hover,.led-chip:focus-visible{border-color:#5B8DF5}.led-cat{background:#F4F7FD;font-weight:600}.led-emi{font-size:10.5px;padding:2px 8px;background:#EAF1FF;color:#0254EC}
+.led-select{max-width:200px;padding:4px 6px;border-radius:7px;border:1px solid #5B8DF5;background:#fff;font-size:12px}.led-rem{width:230px}.led-synced{background:rgba(14,159,110,.05)}
+.field-err{margin-top:4px;font-size:11.5px;font-weight:600;color:#B91C1C}[aria-invalid=true]{border-color:#DC2626!important;outline:2px solid rgba(220,38,38,.25)}
+.cat-del-locked[aria-disabled=true]{cursor:not-allowed}
+html[data-theme=aurora]:not([data-mode=light]) .led-chip{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.16);color:#E8ECF8}html[data-theme=aurora]:not([data-mode=light]) .led-cat{background:rgba(124,140,255,.14)}html[data-theme=aurora]:not([data-mode=light]) .led-emi{color:#B4C6FF}
+html[data-theme=aurora]:not([data-mode=light]) .led-select{background:#14152A;color:#E8ECF8}html[data-theme=aurora]:not([data-mode=light]) .field-err{color:#FCA5A5}
 </style>
 </head>
 <body class="pb-28 md:pb-16 is-locked">
@@ -2134,7 +2141,7 @@ html[data-theme=aurora]:not([data-mode=light]) .nw-range select{background:#1415
           </div>
           <!-- Add / Search Rule Bar -->
           <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
-            <input type="text" id="catRuleSearch" oninput="renderCategoryTab()" placeholder="Search rule or sub-category..." class="px-3 py-2 rounded border border-[#D6DFEE] bg-[#F4F7FD] text-xs" />
+            <input type="search" id="catRuleSearch" oninput="renderCategoryTab()" onchange="renderCategoryTab()" onsearch="renderCategoryTab()" aria-label="Search sub-categories" placeholder="Search rule or sub-category..." class="px-3 py-2 rounded border border-[#D6DFEE] bg-[#F4F7FD] text-xs" />
             <input type="text" id="newRuleSubCat" placeholder="New Sub-Category (e.g. Water Can)" class="px-3 py-2 rounded border border-[#D6DFEE] bg-[#F4F7FD] text-xs" />
             <select id="newRuleCatSelect" class="px-3 py-2 rounded border border-[#D6DFEE] bg-[#F4F7FD] text-xs font-medium"></select>
             <button onclick="addNewCategoryMappingRule()" class="px-4 py-2 rounded bg-[#01123F] hover:bg-[#0A2468] text-white text-xs font-semibold cursor-pointer">+ Add Mapping Rule</button>
@@ -2813,7 +2820,7 @@ html[data-theme=aurora]:not([data-mode=light]) .nw-range select{background:#1415
       </div>
       <div>
         <label id="txnCatLabel" class="block text-xs font-semibold text-[#393F49] mb-1">Category (Assigned via Category Manager)</label>
-        <select id="txnCatSelect" onchange="txnRefundUi()" class="w-full px-3 py-2 rounded border border-[#D6DFEE] bg-[#F4F7FD] text-xs font-semibold"></select>
+        <select id="txnCatSelect" onchange="txnCatPicked()" class="w-full px-3 py-2 rounded border border-[#D6DFEE] bg-[#F4F7FD] text-xs font-semibold"></select>
         <div id="txnRefundHint" class="refund-hint hidden"></div>
         <div id="txnPaysCardRow" class="hidden mt-2">
           <label class="block text-xs font-semibold text-[#393F49] mb-1">Which credit card does this pay?</label>
@@ -6017,6 +6024,24 @@ html[data-theme=aurora]:not([data-mode=light]) .nw-range select{background:#1415
       renderBanksTab();
     }
 
+    // what still uses an account or card, in words ('' = nothing, so it can be deleted)
+    function entityUse(id) {
+      const x = bankAccounts.find(b => b.id === id) || creditCards.find(c => c.id === id) || {}, s = (n, w) => n ? `${n} ${w}${n === 1 ? '' : 's'}` : '';
+      const n = getActualTxnCountForEntity(id, x.txnsCount || x.entries), pays = transactions.filter(t => t.cardId === id && t.accountId !== id).length, rec = recurringItems.filter(i => i.paidVia === id || i.accountId === id || i.cardId === id).length;
+      return [s(n, 'transaction'), s(pays, 'card bill payment'), s(rec, 'recurring item')].filter(Boolean).join(', ');
+    }
+    function entityDelBtn(id) {
+      const use = entityUse(id);
+      return use ? `<button type="button" class="cat-del-locked" aria-disabled="true" onclick="deleteEntity('${id}')" title="Can’t be deleted: ${use} use it. Use Edit → Hide if it is closed.">🔒 Delete</button>`
+        : `<button type="button" onclick="deleteEntity('${id}')" class="px-2.5 py-1 rounded bg-rose-50 text-rose-800 text-[11px] font-semibold cursor-pointer" title="Nothing uses it, so it can be deleted">Delete</button>`;
+    }
+    function deleteEntity(id) {
+      const use = entityUse(id);
+      if (use) { notify(`“${getAccountOrCardName(id)}” can’t be deleted: ${use} use it. If it is closed, choose Edit → Hide.`, 'error', { duration: 7000 }); return; }
+      bankAccounts = bankAccounts.filter(x => x.id !== id); creditCards = creditCards.filter(x => x.id !== id);
+      ['ledgerAccFilter'].forEach(k => { const el = document.getElementById(k); if (el) delete el.dataset.init; });
+      renderGlobalTopKpis(); renderBanksTab();
+    }
     function getActualTxnCountForEntity(entityId, fallbackCount) {
       const ledgerMatches = transactions.filter(t => t.accountId === entityId).length;
       if (fallbackCount && fallbackCount > ledgerMatches) return fallbackCount;
@@ -6077,6 +6102,7 @@ html[data-theme=aurora]:not([data-mode=light]) .nw-range select{background:#1415
               <div class="flex items-center justify-between text-xs pt-1">
                 <span class="text-[#717783] font-medium">${txnCount} txns${hist ? ' this month' : ''}</span>
                 <div class="flex items-center gap-1.5">
+                  ${entityDelBtn(b.id)}
                   <button onclick="openEditBankOrCardModal('BANK', '${b.id}')" class="px-2.5 py-1 rounded bg-white hover:bg-[#F4F7FD] border border-[#D6DFEE] text-[#25242F] text-[11px] font-semibold cursor-pointer transition" title="Rename, change details, or hide (closed)">Edit</button>
                   <button onclick="filterLedgerByAccount('${b.id}')" class="text-[#0254EC] font-semibold hover:underline text-[11px] ml-0.5 cursor-pointer">Txns →</button>
                 </div>
@@ -6181,6 +6207,7 @@ html[data-theme=aurora]:not([data-mode=light]) .nw-range select{background:#1415
                   <button onclick="openPayCardModal('${c.id}')" class="px-2.5 py-1 rounded bg-[#0E6245] hover:bg-[#0B4F37] text-white text-[11px] font-semibold cursor-pointer transition">Mark Paid</button>
                   <button onclick="openCardStatements('${c.id}')" class="px-2.5 py-1 rounded bg-white hover:bg-[#F4F7FD] border border-[#D6DFEE] text-[#25242F] text-[11px] font-semibold cursor-pointer transition">Statements</button>
                   ${c.stmt ? `<button onclick="openStmtArrived('${c.id}')" class="px-2.5 py-1 rounded bg-white hover:bg-[#F4F7FD] border border-[#D6DFEE] text-[#25242F] text-[11px] font-semibold cursor-pointer transition" title="Enter the dates from a new bill">Statement arrived</button>` : ''}
+                  ${entityDelBtn(c.id)}
                   <button onclick="openEditBankOrCardModal('CARD', '${c.id}')" class="px-2.5 py-1 rounded bg-white hover:bg-[#F4F7FD] border border-[#D6DFEE] text-[#25242F] text-[11px] font-semibold cursor-pointer transition" title="Rename, change details, or hide (closed)">Edit</button>
                   <button onclick="filterLedgerByAccount('${c.id}')" class="text-[#0254EC] font-semibold hover:underline text-[11px] cursor-pointer">Transactions →</button>
                 </div>
@@ -6253,10 +6280,10 @@ html[data-theme=aurora]:not([data-mode=light]) .nw-range select{background:#1415
         hideBtn.textContent = bank.hidden ? 'Unhide Account' : 'Hide Account (Closed)';
         hideBtn.classList.toggle('hidden', isNew);
 
-        if (pastTxns > 0) {
+        if (!isNew && entityUse(entityId)) {
           delBtn.classList.add('hidden');
           noteBox.className = 'p-3.5 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] text-xs text-[#92400E] leading-relaxed';
-          noteBox.innerHTML = `<strong>Note:</strong> Because <strong>${pastTxns} past transaction(s)</strong> are recorded on "${bank.name}", permanent <strong>Cancel/Delete</strong> is disabled to preserve your ledger history. If this account/card is closed, click <strong>"Hide Account (Closed)"</strong> below so it won't appear on screen.`;
+          noteBox.innerHTML = `<strong>Note:</strong> Because <strong>${entityUse(entityId)}</strong> use "${bank.name}", permanent <strong>Cancel/Delete</strong> is disabled to preserve your ledger history. If this account/card is closed, click <strong>"Hide Account (Closed)"</strong> below so it won't appear on screen.`;
         } else {
           delBtn.classList.toggle('hidden', isNew);
           noteBox.className = 'p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#475569] leading-relaxed';
@@ -6310,10 +6337,10 @@ html[data-theme=aurora]:not([data-mode=light]) .nw-range select{background:#1415
         hideBtn.textContent = card.hidden ? 'Unhide Account' : 'Hide Account (Closed)';
         hideBtn.classList.toggle('hidden', isNew);
 
-        if (pastTxns > 0) {
+        if (!isNew && entityUse(entityId)) {
           delBtn.classList.add('hidden');
           noteBox.className = 'p-3.5 rounded-xl bg-[#FFFBEB] border border-[#FDE68A] text-xs text-[#92400E] leading-relaxed';
-          noteBox.innerHTML = `<strong>Note:</strong> Because <strong>${pastTxns} past transaction(s)</strong> are recorded on "${card.name}", permanent <strong>Cancel/Delete</strong> is disabled to preserve your ledger history. If this account/card is closed, click <strong>"Hide Account (Closed)"</strong> below so it won't appear on screen.`;
+          noteBox.innerHTML = `<strong>Note:</strong> Because <strong>${entityUse(entityId)}</strong> use "${card.name}", permanent <strong>Cancel/Delete</strong> is disabled to preserve your ledger history. If this account/card is closed, click <strong>"Hide Account (Closed)"</strong> below so it won't appear on screen.`;
         } else {
           delBtn.classList.toggle('hidden', isNew);
           noteBox.className = 'p-3.5 rounded-xl bg-[#F8FAFC] border border-[#E2E8F0] text-xs text-[#475569] leading-relaxed';
@@ -6425,22 +6452,9 @@ html[data-theme=aurora]:not([data-mode=light]) .nw-range select{background:#1415
     }
 
     function deleteAccountOrCardFromModal() {
-      const entityType = document.getElementById('acEditEntityType').value;
-      const entityId = document.getElementById('acEditEntityId').value;
-      if (entityType === 'BANK') {
-        const b = bankAccounts.find(x => x.id === entityId);
-        if (b && getActualTxnCountForEntity(b.id, b.txnsCount) === 0) {
-          bankAccounts = bankAccounts.filter(x => x.id !== entityId);
-        }
-      } else {
-        const c = creditCards.find(x => x.id === entityId);
-        if (c && getActualTxnCountForEntity(c.id, c.entries) === 0) {
-          creditCards = creditCards.filter(x => x.id !== entityId);
-        }
-      }
+      const id = document.getElementById('acEditEntityId').value;
       closeModal('accountCardEditModal');
-      renderGlobalTopKpis();
-      renderBanksTab();
+      window.deleteEntity(id);
     }
 
     // =========================================================================
@@ -7013,30 +7027,19 @@ html[data-theme=aurora]:not([data-mode=light]) .nw-range select{background:#1415
             </td>
             <td class="p-2.5 text-[#4B5263] whitespace-nowrap">${ymLabel(txnYm(t)) || t.month || ''}</td>
             <td class="p-2.5">
-              <select onchange="updateTxnSubCategoryInline(${t.id}, this.value)" title="${t.orig ? 'Originally: ' + String(t.orig).replace(/&/g, '&amp;') : ''}" class="px-2 py-1 rounded border border-[#D6DFEE] bg-white text-xs font-medium w-48">
-                ${ledgerSubOptions(t.sub)}
-              </select>
-              ${allowEmiLink ? `
-                <div class="mt-1">
-                  <select onchange="updateTxnEmiLinkInline(${t.id}, this.value)" class="px-2 py-0.5 rounded border border-[#D6DFEE] bg-[#EAF1FF] text-[#0254EC] text-[10px] font-semibold w-48" title="Synced to Fixed / EMI Bills Tab">
-                    <option value="">-- Link EMI Loan --</option>
-                    ${activeEmis.map(e => `<option value="${e.id}" ${e.id === t.emiId ? 'selected' : ''}>🔗 ${e.name.split(' (')[0]}</option>`).join('')}
-                  </select>
-                </div>
-              ` : ''}
+              <button type="button" class="led-chip" onclick="ledPick(${t.id}, 'sub', this)" title="${t.orig ? 'Originally: ' + duneEsc(t.orig) : 'Change the sub-category'}" aria-label="Sub-category: ${duneEsc(subLabel(t.sub))}. Change">${duneEsc(subLabel(t.sub))}</button>
+              ${allowEmiLink ? `<div class="mt-1"><button type="button" class="led-chip led-emi" onclick="ledPick(${t.id}, 'emi', this)" title="Synced to Fixed / EMI Bills Tab">${(() => { const e = activeEmis.find(x => x.id === t.emiId); return e ? '🔗 ' + duneEsc(e.name.split(' (')[0]) : 'Link EMI Loan'; })()}</button></div>` : ''}
             </td>
             <td class="p-2.5">
-              <select onchange="updateTxnCategoryInline(${t.id}, this.value)" class="px-2 py-1 rounded border border-[#D6DFEE] bg-[#F4F7FD] text-[#01123F] text-xs font-semibold w-44">
-                ${ALL_CATEGORIES.map(c => `<option value="${c}" ${c === t.cat ? 'selected' : ''}>${catLabel(c)}</option>`).join('')}
-              </select>
+              <button type="button" class="led-chip led-cat" onclick="ledPick(${t.id}, 'cat', this)" title="Change the category" aria-label="Category: ${duneEsc(catLabel(t.cat))}. Change">${duneEsc(catLabel(t.cat))}</button>
             </td>
-            <td class="p-2.5 font-medium text-[#25242F]">${badge.label}${t.billDate ? `<span class="bill-next" title="Counted in the card bill of the statement after ${shortDate(addDaysStr(t.billDate, -1))}">→ next bill</span>` : ''}</td>
+            <td class="p-2.5 font-medium text-[#25242F]" title="${duneEsc(getAccountOrCardName(t.accountId))}">${badge.label}${t.billDate ? `<span class="bill-next" title="Counted in the card bill of the statement after ${shortDate(addDaysStr(t.billDate, -1))}">→ next bill</span>` : ''}</td>
             <td class="p-2.5">
               <span class="px-2 py-0.5 rounded text-[10px] font-semibold ${badge.type === 'Bank' ? 'bg-blue-50 text-blue-800' : 'bg-purple-50 text-purple-800'}">${badge.type}</span>
             </td>
             <td class="p-2.5 text-[#4B5263]">${txnFlowLabel(t)}</td>
             <td class="p-2.5">
-              <input type="text" value="${(t.remarks || '').replace(/"/g, '&quot;')}" onchange="updateTxnRemarksInline(${t.id}, this.value)" placeholder="Add remark..." class="px-2 py-1 rounded border border-[#D6DFEE] bg-white text-xs w-40" />
+              <input type="text" value="${(t.remarks || '').replace(/"/g, '&quot;')}" onchange="updateTxnRemarksInline(${t.id}, this.value)" title="${duneEsc(t.remarks || '')}" aria-label="Remarks" placeholder="Add remark..." class="led-rem px-2 py-1 rounded border border-[#D6DFEE] bg-white text-xs" />
             </td>
             <td class="p-2.5 text-right font-mono-num font-bold ${txnFlowType(t) === 'Transfer' ? 'text-[#01123F]' : t.flow === 'Income' ? 'text-[#0E6245]' : 'text-[#B91C1C]'}">
               ${t.flow === 'Income' ? '+' : '-'}${formatINR(t.amount, 2)}
@@ -7050,6 +7053,18 @@ html[data-theme=aurora]:not([data-mode=light]) .nw-range select{background:#1415
       }).join('');
     }
 
+    // the ledger shows plain chips; the drop-down exists only for the one you click
+    function ledPick(id, what, btn) {
+      const t = transactions.find(x => x.id === id); if (!t) return;
+      const s = document.createElement('select'), cell = btn.parentNode; let done = false;
+      s.className = 'led-select'; s.setAttribute('aria-label', what === 'sub' ? 'Sub-category' : what === 'cat' ? 'Category' : 'EMI loan');
+      s.innerHTML = what === 'sub' ? ledgerSubOptions(t.sub) : what === 'cat' ? ALL_CATEGORIES.map(c => `<option value="${c}" ${c === t.cat ? 'selected' : ''}>${catLabel(c)}</option>`).join('')
+        : `<option value="">-- Not linked --</option>` + recurringItems.filter(i => i.type === 'EMI & Loan').map(e => `<option value="${e.id}" ${e.id === t.emiId ? 'selected' : ''}>${duneEsc(e.name.split(' (')[0])}</option>`).join('');
+      const close = () => { if (done) return; done = true; if (s.parentNode) { const had = document.activeElement === s; cell.replaceChild(btn, s); if (had) btn.focus({ preventScroll: true }); } };
+      s.onchange = () => { const v = s.value; close(); (what === 'sub' ? updateTxnSubCategoryInline : what === 'cat' ? updateTxnCategoryInline : updateTxnEmiLinkInline)(id, v); };
+      s.onblur = close; s.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); e.preventDefault(); close(); } };
+      cell.replaceChild(s, btn); s.focus({ preventScroll: true }); try { s.showPicker(); } catch (e) {}
+    }
     function updateTxnSubCategoryInline(txnId, newSub) {
       const t = transactions.find(x => x.id === txnId);
       if (!t) return;
@@ -7060,7 +7075,7 @@ html[data-theme=aurora]:not([data-mode=light]) .nw-range select{background:#1415
       if (!isEmiAllowedForTransaction(t.sub, t.cat)) {
         t.emiId = '';
       }
-      renderLedgerTab();
+      softRender(renderLedgerTab);
     }
 
     function updateTxnCategoryInline(txnId, newCat) {
@@ -7070,14 +7085,14 @@ html[data-theme=aurora]:not([data-mode=light]) .nw-range select{background:#1415
       if (!isEmiAllowedForTransaction(t.sub, t.cat)) {
         t.emiId = '';
       }
-      renderLedgerTab();
+      softRender(renderLedgerTab);
     }
 
     function updateTxnEmiLinkInline(txnId, newEmiId) {
       const t = transactions.find(x => x.id === txnId);
       if (t) {
         t.emiId = newEmiId;
-        renderLedgerTab();
+        softRender(renderLedgerTab);
       }
     }
 
@@ -7128,6 +7143,7 @@ html[data-theme=aurora]:not([data-mode=light]) .nw-range select{background:#1415
         accSel.value = t.accountId;
         document.getElementById('txnFlowSelect').value = t.flow;
         document.getElementById('txnAmountInput').value = t.amount;
+        txnFlowFor = naturalFlow(t.sub, t.cat);
         emiSel.value = t.emiId || '';
         document.getElementById('txnRemarksInput').value = t.remarks || '';
         document.getElementById('txnBillNext').checked = !!t.billDate;
@@ -7138,6 +7154,7 @@ html[data-theme=aurora]:not([data-mode=light]) .nw-range select{background:#1415
         document.getElementById('editTxnId').value = '';
         document.getElementById('txnDateInput').value = todayStr();
         document.getElementById('txnMonthInput').value = ymLabel(currentYm());
+        { const r = categoryRules.find(x => !x.retired && categoryKind(x.cat) === 'spend' && !isRefundSub(x.sub)); if (r) subSel.value = r.sub; }      // most entries are spending: start there, with the flow to match
         document.getElementById('txnFlowSelect').value = 'Expense';
         applyDefaultAccountForFlow();
         if (txnLastAccount && [...accSel.options].some(o => o.value === txnLastAccount)) { accSel.value = txnLastAccount; txnAccountTouched = true; }   // the account you used last, until the page is reloaded
@@ -7148,6 +7165,7 @@ html[data-theme=aurora]:not([data-mode=light]) .nw-range select{background:#1415
         document.getElementById('txnBillNext').checked = false;
       }
       txnBillNextUi();
+      document.querySelectorAll('#transactionModal [aria-invalid]').forEach(fieldOk);
       openModal('transactionModal');
     }
 
@@ -7182,14 +7200,38 @@ html[data-theme=aurora]:not([data-mode=light]) .nw-range select{background:#1415
       } else hint.classList.add('hidden');
     }
 
+    // which way the money goes for a sub-category
+    function naturalFlow(sub, cat) {
+      if (isRefundSub(sub) || sub === 'Money Received' || sub === 'From family' || sub === 'Investment Redemption') return 'Income';
+      const k = categoryKind(cat); return k === 'income' ? 'Income' : k === 'transfer' ? 'Transfer' : 'Expense';
+    }
+    let txnFlowFor = '';                                   // the flow the previous choice stood for
+    // Choosing a (sub-)category sets the flow; what you then pick under Flow Type stays. When editing, a flow you had set differently is kept.
+    function txnSyncFlow() {
+      const f = document.getElementById('txnFlowSelect'), want = naturalFlow(document.getElementById('txnSubCatSelect').value, document.getElementById('txnCatSelect').value);
+      if (!document.getElementById('editTxnId').value || f.value === txnFlowFor) f.value = want;
+      txnFlowFor = want; applyDefaultAccountForFlow(); txnBillNextUi();
+    }
+    function txnCatPicked() { txnSyncFlow(); txnRefundUi(); }
     function syncModalCategoryFromSub() {
       const sub = document.getElementById('txnSubCatSelect').value;
       const rule = categoryRules.find(r => r.sub === sub);
       if (isRefundSub(sub)) document.getElementById('txnCatSelect').value = lastRefundCat();     // refunds: you choose the category (it is remembered)
       else if (rule) document.getElementById('txnCatSelect').value = rule.cat;
-      txnRefundUi();
+      txnSyncFlow(); txnRefundUi();
     }
 
+    // ---------- a message under the field that needs attention ----------
+    function fieldOk(el) { if (!el) return; el.removeAttribute('aria-invalid'); el.removeAttribute('aria-describedby'); const m = document.getElementById('err-' + el.id); if (m) m.remove(); }
+    function fieldError(id, text) {                        // returns false, so a check can end with it
+      const el = document.getElementById(id); if (!el) { notify(text, 'error'); return false; }
+      fieldOk(el);
+      const m = document.createElement('div'); m.id = 'err-' + id; m.className = 'field-err'; m.setAttribute('role', 'alert'); m.textContent = text;
+      el.insertAdjacentElement('afterend', m); el.setAttribute('aria-invalid', 'true'); el.setAttribute('aria-describedby', m.id); el.focus();
+      const clear = () => { fieldOk(el); ['input', 'change'].forEach(e => el.removeEventListener(e, clear)); };
+      ['input', 'change'].forEach(e => el.addEventListener(e, clear));
+      return false;
+    }
     let txnLastAccount = '';
     function txnBillNextUi() {
       const acc = (document.getElementById('txnAccountSelect') || {}).value, row = document.getElementById('txnBillNextRow');
@@ -7213,10 +7255,10 @@ html[data-theme=aurora]:not([data-mode=light]) .nw-range select{background:#1415
       let emiId = document.getElementById('txnEmiLinkSelect').value;
       if (!isEmiAllowedForTransaction(sub, cat)) emiId = '';
       const remarks = document.getElementById('txnRemarksInput').value.trim();
-      if (!(amount > 0)) { notify('Enter an amount greater than 0.', 'error'); return; }
-      if (!accountId) { notify('Choose an account or card.', 'error'); return; }
+      if (!(amount > 0)) return void fieldError('txnAmountInput', 'Enter an amount greater than 0.');
+      if (!accountId) return void fieldError('txnAccountSelect', 'Choose an account or card.');
       const paysCard = sub === 'Credit Card Bill' ? document.getElementById('txnPaysCardSelect').value : '';
-      if (!editId && sub === 'Credit Card Bill' && creditCards.some(c => c.id === accountId)) { notify('For a card bill payment, choose the bank account it was paid from (and the card it pays below).', 'error'); return; }
+      if (!editId && sub === 'Credit Card Bill' && creditCards.some(c => c.id === accountId)) return void fieldError('txnAccountSelect', 'Choose the bank account the card bill was paid from.');
       if (isRefundSub(sub)) { try { localStorage.setItem('pft_refund_cat', cat); } catch (e) {} }
 
       if (editId) {
@@ -8754,6 +8796,31 @@ html[data-theme=aurora]:not([data-mode=light]) .nw-range select{background:#1415
              <div class="gm-btns"><label>First time, look back <select id="gmLookback"><option value="7">7 days</option><option value="30" selected>30 days</option><option value="90">90 days</option></select></label><button type="button" class="gm-primary" onclick="gmConnect()">Connect Gmail</button></div>`}`;
     }
 
+    // ---------- editing inside a table ----------
+    // A saved cell redraws its table. The redraw waits until the click or Tab that ended the edit has finished, then the field you
+    // moved to (or stayed in) gets the focus back, so nothing you type next is lost or taken for a shortcut.
+    const FOCUSABLE = 'input,select,textarea,button,summary';
+    let softFn = null, softWait = false, pointerDown = false, lastEditAt = 0;
+    document.addEventListener('pointerdown', () => { pointerDown = true; }, true);
+    ['pointerup', 'pointercancel'].forEach(e => document.addEventListener(e, () => { pointerDown = false; if (softWait) { softWait = false; setTimeout(softRun, 0); } }, true));
+    ['change', 'input'].forEach(e => document.addEventListener(e, () => { lastEditAt = Date.now(); }, true));
+    function focusKey(el) {
+      if (!el || el === document.body) return null; if (el.id) return { id: el.id };
+      const tr = el.closest('tr'), tb = el.closest('tbody[id]'); if (!tr || !tb) return null;
+      return { tb: tb.id, row: [...tb.rows].indexOf(tr), col: [...tr.querySelectorAll(FOCUSABLE)].indexOf(el) };
+    }
+    function focusBack(k, sel) {
+      const tb = k && k.tb && document.getElementById(k.tb), el = !k ? null : k.id ? document.getElementById(k.id) : tb && tb.rows[k.row] ? tb.rows[k.row].querySelectorAll(FOCUSABLE)[k.col] : null;
+      if (!el || el === document.activeElement) return;
+      el.focus({ preventScroll: true }); if (sel) try { el.setSelectionRange(sel[0], sel[1]); } catch (e) {}
+    }
+    function softRun() {
+      const f = softFn; softFn = null; if (!f) return;
+      const a = document.activeElement, k = focusKey(a); let sel = null; try { if (a.selectionStart !== null) sel = [a.selectionStart, a.selectionEnd]; } catch (e) {}
+      f(); focusBack(k, sel);
+    }
+    function softRender(fn) { softFn = fn; if (pointerDown) softWait = true; else setTimeout(softRun, 0); }
+
     // ---- the names you see: renaming a category or sub-category only changes this label; entries, rules, budgets and every
     // report keep the original name underneath, so nothing in your history moves
     function pftLabels() {
@@ -8765,10 +8832,10 @@ html[data-theme=aurora]:not([data-mode=light]) .nw-range select{background:#1415
     // categories the app's own calculations rely on (lending, card bills, EMIs, transfers, investments …): they can be renamed, not merged away
     const PFT_SYSTEM_CATS = ['Income & Inflows', 'Investments', 'Transfers', 'Card Repayment', 'Lent & Borrowed', 'Loans & EMIs', 'Adjustments', 'Uncategorised', 'Family Money'];
     const PFT_KIND_NAMES = { income: 'Money in', spend: 'Spending', debt: 'Spending (loans)', tax: 'Taxes', invest: 'Investing', transfer: 'Moves between accounts' };
-    function pftAfterNameChange() {
+    function pftAfterNameChange(soft) {
       ['ledgerCatFilter', 'ledgerAccFilter'].forEach(id => { const el = document.getElementById(id); if (el) delete el.dataset.init; });
       ledgerSubCache.key = ''; try { scheduleSave(); } catch (e) {}
-      renderCategoryTab();
+      if (soft) softRender(renderCategoryTab); else renderCategoryTab();
     }
     function nameTaken(name, skipCat, skipSub) {        // another category / sub-category already shows this name
       const n = String(name).trim().toLowerCase();
@@ -8777,8 +8844,8 @@ html[data-theme=aurora]:not([data-mode=light]) .nw-range select{background:#1415
     }
     function addCategory() {
       const el = document.getElementById('newCatName'), name = (el.value || '').trim().replace(/\s+/g, ' '), type = document.getElementById('newCatType').value;
-      if (!name) { notify('Type a name for the new category.', 'error'); return; }
-      if (nameTaken(name)) { notify(`“${name}” is already used — pick another name.`, 'error'); return; }
+      if (!name) return void fieldError('newCatName', 'Type a name for the new category.');
+      if (nameTaken(name)) return void fieldError('newCatName', `“${name}” is already used. Pick another name.`);
       const at = ALL_CATEGORIES.indexOf('Uncategorised'); ALL_CATEGORIES.splice(at >= 0 ? at : ALL_CATEGORIES.length, 0, name);
       appSettings.categoryKinds = appSettings.categoryKinds || {};
       appSettings.categoryKinds[name] = type === 'need' || type === 'want' ? 'spend' : type;
@@ -8793,7 +8860,7 @@ html[data-theme=aurora]:not([data-mode=light]) .nw-range select{background:#1415
       if (!v || v === cat) delete L.cat[cat];
       else if (nameTaken(v, cat)) { notify(`“${v}” is already used — pick another name.`, 'error'); renderCategoryTab(); return; }
       else L.cat[cat] = v;
-      pftAfterNameChange();
+      pftAfterNameChange(true);
       notify(L.cat[cat] ? `Shown as “${v}” everywhere — your entries and reports are unchanged.` : `Back to “${cat}”.`);
     }
     function setCategoryType(cat, type) {
@@ -8801,10 +8868,10 @@ html[data-theme=aurora]:not([data-mode=light]) .nw-range select{background:#1415
       appSettings.categoryKinds = appSettings.categoryKinds || {}; appSettings.catClass = appSettings.catClass || {};
       appSettings.categoryKinds[cat] = type === 'need' || type === 'want' ? 'spend' : type;
       if (type === 'need' || type === 'want') appSettings.catClass[cat] = type; else delete appSettings.catClass[cat];
-      pftAfterNameChange();
+      pftAfterNameChange(true);
     }
     function deleteCategory(cat) {
-      if (PFT_SYSTEM_CATS.includes(cat) || transactions.some(t => t.cat === cat) || categoryRules.some(r => r.cat === cat)) { notify('Only an empty category (no entries, no sub-categories) can be deleted.', 'error'); return; }
+      if (PFT_SYSTEM_CATS.includes(cat) || transactions.some(t => t.cat === cat) || categoryRules.some(r => r.cat === cat)) { notify(PFT_SYSTEM_CATS.includes(cat) ? `“${catLabel(cat)}” is needed by the app’s own calculations. You can rename it.` : `“${catLabel(cat)}” still has entries or sub-categories. Move them, or merge it into another category.`, 'error', { duration: 7000 }); return; }
       const i = ALL_CATEGORIES.indexOf(cat); if (i >= 0) ALL_CATEGORIES.splice(i, 1);
       if (appSettings.categoryKinds) delete appSettings.categoryKinds[cat]; if (appSettings.catClass) delete appSettings.catClass[cat]; delete pftLabels().cat[cat];
       pftAfterNameChange();
@@ -8821,7 +8888,8 @@ html[data-theme=aurora]:not([data-mode=light]) .nw-range select{background:#1415
         const canDel = !PFT_SYSTEM_CATS.includes(c) && !n[c] && !s[c];
         return `<tr><td class="p-2"><input type="text" value="${duneEsc(catLabel(c))}" onchange="renameCategoryLabel('${duneEsc(c).replace(/'/g, '&#39;')}', this.value)" class="px-2 py-1 rounded border border-[#D6DFEE] bg-white text-xs font-semibold w-56" />${catLabel(c) !== c ? `<small class="cat-orig">saved as “${duneEsc(c)}”</small>` : ''}</td>
           <td class="p-2">${typeCell}</td><td class="p-2 font-mono-num">${s[c] || 0}</td><td class="p-2 font-mono-num">${n[c] || 0}</td>
-          <td class="p-2 text-right">${canDel ? `<button onclick="deleteCategory('${duneEsc(c).replace(/'/g, '&#39;')}')" class="px-2.5 py-1 rounded bg-rose-50 text-rose-800 text-[11px] font-semibold cursor-pointer">Delete</button>` : ''}</td></tr>`;
+          <td class="p-2 text-right">${canDel ? `<button onclick="deleteCategory('${duneEsc(c).replace(/'/g, '&#39;')}')" class="px-2.5 py-1 rounded bg-rose-50 text-rose-800 text-[11px] font-semibold cursor-pointer">Delete</button>`
+            : `<button type="button" class="cat-del-locked" aria-disabled="true" onclick="deleteCategory('${duneEsc(c).replace(/'/g, '&#39;')}')" title="${PFT_SYSTEM_CATS.includes(c) ? 'The app’s own calculations need this category; it can be renamed' : `Can’t be deleted: ${[n[c] ? `${n[c]} entr${n[c] === 1 ? 'y' : 'ies'}` : '', s[c] ? `${s[c]} sub-categor${s[c] === 1 ? 'y' : 'ies'}` : ''].filter(Boolean).join(' and ')} use it. Merge it into another one instead.`}">🔒 Delete</button>`}</td></tr>`;
       }).join('');
     }
     function renderCategoryTab() {
@@ -8835,11 +8903,12 @@ html[data-theme=aurora]:not([data-mode=light]) .nw-range select{background:#1415
       if (mergeSel) mergeSel.innerHTML = ALL_CATEGORIES.filter(c => !PFT_SYSTEM_CATS.includes(c)).map(c => `<option value="${c}">${catLabel(c)}</option>`).join('');
       if (mergeTo) mergeTo.innerHTML = ALL_CATEGORIES.map(c => `<option value="${c}">${catLabel(c)}</option>`).join('');
 
-      const q = (document.getElementById('catRuleSearch')?.value || '').toLowerCase();
-      const filtered = categoryRules.filter(r => !q || r.sub.toLowerCase().includes(q) || r.cat.toLowerCase().includes(q));
+      const q = (document.getElementById('catRuleSearch')?.value || '').trim().toLowerCase();
+      const filtered = categoryRules.filter(r => !q || `${r.sub} ${r.cat} ${subLabel(r.sub)} ${catLabel(r.cat)}`.toLowerCase().includes(q));
 
       const tbody = document.getElementById('categoryRulesTableBody');
       if (!tbody) return;
+      if (!filtered.length) { tbody.innerHTML = `<tr><td colspan="5" class="p-4 text-center text-xs text-[#717783]">No sub-category matches “${duneEsc(q)}”. <button type="button" class="underline font-semibold" onclick="document.getElementById('catRuleSearch').value='';renderCategoryTab()">Show all ${categoryRules.length}</button></td></tr>`; return; }
       tbody.innerHTML = filtered.map(r => {
         const idx = categoryRules.indexOf(r);                        // position in the full list (the table may be filtered by the search box)
         const mappedTxns = transactions.filter(t => t.sub === r.sub);
@@ -8871,8 +8940,8 @@ html[data-theme=aurora]:not([data-mode=light]) .nw-range select{background:#1415
     function addNewCategoryMappingRule() {
       const sub = document.getElementById('newRuleSubCat').value.trim().replace(/\s+/g, ' ');
       const cat = document.getElementById('newRuleCatSelect').value;
-      if (!sub) { notify('Type a name for the new sub-category.', 'error'); return; }
-      if (nameTaken(sub)) { notify(`“${sub}” is already used — pick another name.`, 'error'); return; }
+      if (!sub) return void fieldError('newRuleSubCat', 'Type a name for the new sub-category.');
+      if (nameTaken(sub)) return void fieldError('newRuleSubCat', `“${sub}” is already used. Pick another name.`);
       categoryRules.unshift({ sub, cat });
       document.getElementById('newRuleSubCat').value = '';
       pftAfterNameChange();
@@ -8885,7 +8954,8 @@ html[data-theme=aurora]:not([data-mode=light]) .nw-range select{background:#1415
       if (!v || v === r.sub) delete L.sub[r.sub];
       else if (nameTaken(v, null, r.sub)) { notify(`“${v}” is already used — pick another name.`, 'error'); renderCategoryTab(); return; }
       else L.sub[r.sub] = v;
-      pftAfterNameChange();
+      pftAfterNameChange(true);
+      notify(L.sub[r.sub] ? `Renamed to “${L.sub[r.sub]}”. Your entries and reports are unchanged.` : `Back to “${r.sub}”.`);
     }
 
     function changeSubCategoryParentRule(idx, newCat) {
@@ -8893,13 +8963,13 @@ html[data-theme=aurora]:not([data-mode=light]) .nw-range select{background:#1415
       if (n && !confirm(`Move “${subLabel(subName)}” and its ${n} entr${n === 1 ? 'y' : 'ies'} to ${catLabel(newCat)}?\n\nReports will show ${n === 1 ? 'it' : 'them'} under ${catLabel(newCat)} from now on (for every month, past and future).`)) { renderCategoryTab(); return; }
       categoryRules[idx].cat = newCat;
       if (!isRefundSub(subName)) transactions.forEach(t => { if (t.sub === subName) t.cat = newCat; });   // refunds keep the category each one reduces
-      pftAfterNameChange();
+      pftAfterNameChange(true);
     }
 
     function deleteCategoryRule(idx) {
       const r = categoryRules[idx]; if (!r) return;
       const n = transactions.filter(t => t.sub === r.sub).length;
-      if (n) { notify(`“${r.sub}” has ${n} entr${n === 1 ? 'y' : 'ies'}, so it can’t be deleted — that would break past reports. Rename it, move it to another category, or mark it “Past only”.`, 'error', { duration: 9000 }); return; }
+      if (n) { notify(`“${subLabel(r.sub)}” has ${n} entr${n === 1 ? 'y' : 'ies'}, so it can’t be deleted — that would break past reports. Rename it, move it to another category, or mark it “Past only”.`, 'error', { duration: 9000 }); return; }
       categoryRules.splice(idx, 1);
       try { scheduleSave(); } catch (e) {}
       renderCategoryTab();
@@ -8909,7 +8979,7 @@ html[data-theme=aurora]:not([data-mode=light]) .nw-range select{background:#1415
       if (r.retired) delete r.retired; else r.retired = true;
       try { scheduleSave(); } catch (e) {}
       renderCategoryTab();
-      notify(r.retired ? `“${r.sub}” is now past only — kept in reports, not offered for new entries` : `“${r.sub}” is offered for new entries again`);
+      notify(r.retired ? `“${subLabel(r.sub)}” is now past only — kept in reports, not offered for new entries` : `“${subLabel(r.sub)}” is offered for new entries again`);
     }
 
     function reassignEntireCategory() {
@@ -9343,9 +9413,10 @@ html[data-theme=aurora]:not([data-mode=light]) .nw-range select{background:#1415
     }
     function addOtherAsset() {
       const name = document.getElementById('newAssetName').value.trim();
-      if (!name) { notify('Enter a name for the asset.', 'error'); return; }
+      if (!name) return void fieldError('newAssetName', 'Enter a name for the asset.');
       const d = newAssetDraft();
-      if (d.depPct < 0 || d.depPct > 100) { notify('Depreciation is a percentage between 0 and 100.', 'error'); return; }
+      if (!(d.value > 0)) return void fieldError('newAssetValue', 'Enter an amount greater than 0.');
+      if (d.depPct < 0 || d.depPct > 100) return void fieldError('newAssetDep', 'Enter a percentage between 0 and 100.');
       const a = { id: 'OA_' + Date.now(), kind: d.kind, name, sub: '', value: d.value, purchaseDate: d.purchaseDate, cost: d.cost };
       if (d.kind !== 'deposit') { a.lifeYears = d.lifeYears; a.depPct = d.depPct; a.depMethod = d.depMethod; }
       otherAssets.push(a);
@@ -9369,7 +9440,7 @@ html[data-theme=aurora]:not([data-mode=light]) .nw-range select{background:#1415
       // setting a date / life / rate on an asset that has no purchase price yet starts from the value it has now
       if ((field === 'depPct' || field === 'lifeYears' || field === 'purchaseDate') && !(Number(a.cost) > 0)) a.cost = Number(a.value) || 0;
       refreshAssetValues();
-      renderBalanceSheetTab();
+      softRender(renderBalanceSheetTab);
     }
     function deleteOtherAsset(idx) {
       otherAssets.splice(idx, 1);
@@ -9718,7 +9789,7 @@ html[data-theme=aurora]:not([data-mode=light]) .nw-range select{background:#1415
     function updateManualInvField(idx, field, val) {
       if (!manualInvestments[idx]) return;
       manualInvestments[idx][field] = (field === 'cost' || field === 'value') ? Number(val) || 0 : val;
-      renderBalanceSheetTab();
+      softRender(renderBalanceSheetTab);
     }
 
     function addManualInvestmentEntry() {
@@ -9726,7 +9797,8 @@ html[data-theme=aurora]:not([data-mode=light]) .nw-range select{background:#1415
       const name = document.getElementById('newInvName').value.trim();
       const cost = Number(document.getElementById('newInvCost').value) || 0;
       const value = Number(document.getElementById('newInvValue').value) || cost;
-      if (!name) return;
+      if (!name) return void fieldError('newInvName', 'Type a name, e.g. the broker or fund.');
+      if (!(cost > 0 || value > 0)) return void fieldError('newInvCost', 'Enter the invested cost or the current value.');
       manualInvestments.push({ id: 'INV_' + Date.now(), cat, name, notes: 'Manual Entry', cost, value });
       document.getElementById('newInvName').value = '';
       document.getElementById('newInvCost').value = '';
@@ -11351,7 +11423,8 @@ html[data-theme=aurora]:not([data-mode=light]) .nw-range select{background:#1415
 
     // ---------- Undo for deletes ----------
     function snapshotState() {
-      return JSON.stringify({ bankAccounts, creditCards, recurringItems, transactions, manualInvestments, categoryRules, otherAssets, allCategories: [...ALL_CATEGORIES] });
+      const { labels, categoryKinds, catClass } = appSettings;
+      return JSON.stringify({ bankAccounts, creditCards, recurringItems, transactions, manualInvestments, categoryRules, otherAssets, allCategories: [...ALL_CATEGORIES], names: { labels, categoryKinds, catClass } });
     }
     function applyState(json) {
       const d = JSON.parse(json);
@@ -11362,6 +11435,7 @@ html[data-theme=aurora]:not([data-mode=light]) .nw-range select{background:#1415
       manualInvestments = d.manualInvestments;
       categoryRules = d.categoryRules;
       otherAssets = d.otherAssets || otherAssets;
+      ['labels', 'categoryKinds', 'catClass'].forEach(k => { if (d.names && d.names[k]) appSettings[k] = d.names[k]; else if (d.names) delete appSettings[k]; });
       ALL_CATEGORIES.splice(0, ALL_CATEGORIES.length, ...d.allCategories);
       reconcileBalancesWithLedger();
       switchTab(activeTab);
@@ -11389,8 +11463,10 @@ html[data-theme=aurora]:not([data-mode=light]) .nw-range select{background:#1415
       return i ? `"${i.name.split(' (')[0]}"` : 'Item';
     });
     withUndo('deleteManualInvEntry', idx => manualInvestments[idx] ? `"${manualInvestments[idx].name.split(' (')[0]}"` : 'Investment');
-    withUndo('deleteCategoryRule', idx => categoryRules[idx] ? `Rule "${categoryRules[idx].sub}"` : 'Rule');
-    withUndo('deleteAccountOrCardFromModal', () => 'Account / card');
+    withUndo('deleteCategoryRule', idx => categoryRules[idx] ? `Rule "${subLabel(categoryRules[idx].sub)}"` : 'Rule');
+    withUndo('deleteEntity', id => `"${getAccountOrCardName(id)}"`);
+    withUndo('deleteOtherAsset', idx => otherAssets[idx] ? `"${otherAssets[idx].name}"` : 'Asset');
+    withUndo('deleteCategory', cat => `Category "${catLabel(cat)}"`);
 
     // ---------- Friendly confirmations for saves ----------
     function withToast(fnName, message, shouldShow) {
@@ -11498,6 +11574,7 @@ html[data-theme=aurora]:not([data-mode=light]) .nw-range select{background:#1415
       if (['input', 'textarea', 'select'].includes(tag) || e.target.isContentEditable) return;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       if (getOpenModals().length) return;
+      if (Date.now() - lastEditAt < 1200) return;                 // you have just been typing: these keys were meant for the field
       const k = e.key;
       if (PFT_TAB_KEYS[k]) { switchTab(PFT_TAB_KEYS[k]); e.preventDefault(); }
       else if (k === 'n' || k === 'N') { openTransactionModal(); e.preventDefault(); }
