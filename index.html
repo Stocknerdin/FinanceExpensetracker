@@ -19,8 +19,6 @@
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%234F7BFF'/%3E%3Cstop offset='.55' stop-color='%238B5CF6'/%3E%3Cstop offset='1' stop-color='%23EC4899'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='100' height='100' rx='22' fill='url%28%23g%29'/%3E%3Cpath d='M30 21 H70 M30 36.5 H70 M30 21 H47 C61 21 67 29 67 38.5 C67 48 60 55 47 55 H31 M33 55 L64 79' fill='none' stroke='%23fff' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
   <link rel="apple-touch-icon" href="apple-touch-icon.png" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="apple-mobile-web-app-title" content="Finance Tracker" />
   <title>Personal Finance Tracker — Capital & Wealth Management</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -667,9 +665,6 @@ html[data-theme=aurora] .ov-monthly #monthlyBarChartContainer{flex:1 1 auto;heig
 .aur-stat strong.g{color:#6EE7B7}
 .aur-stat.warn{border-color:rgba(245,165,36,.45);background:rgba(245,165,36,.1)}.aur-stat.warn strong{color:#FFC261}
 .aur-stat.ok{border-color:rgba(110,231,183,.4);background:rgba(52,211,153,.1)}.aur-stat.ok strong{color:#6EE7B7}
-.aur-note{max-width:470px;margin:14px auto 0;padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.08);text-align:left;font-size:12.5px;line-height:1.55;color:rgba(255,255,255,.68)}
-.aur-note:empty{display:none}
-.aur-note b{color:#FFC261;font-weight:600}.aur-note em{font-style:normal;color:#fff;font-weight:600}
 .aur-listhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px}
 .aur-seg{display:inline-flex;padding:3px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1)}
 .aur-seg button{border:0;background:none;color:rgba(255,255,255,.6);font-size:12px;font-weight:600;padding:6px 12px;border-radius:9px;cursor:pointer}
@@ -1388,8 +1383,6 @@ html[data-theme=aurora][data-mode=light] .aur-none{color:rgba(20,20,20,0.5)}
 html[data-theme=aurora][data-mode=light] .aur-stat{border:1px solid rgba(0,0,0,0.075);background-color:rgba(0,0,0,0.038)}
 html[data-theme=aurora][data-mode=light] .aur-stat span{color:rgba(20,20,20,0.5)}
 html[data-theme=aurora][data-mode=light] .aur-stat strong{color:#141414}
-html[data-theme=aurora][data-mode=light] .aur-note{background-color:rgba(0,0,0,0.034);border:1px solid rgba(0,0,0,0.06);color:rgba(20,20,20,0.68)}
-html[data-theme=aurora][data-mode=light] .aur-note em{color:#141414}
 html[data-theme=aurora][data-mode=light] .aur-seg{background-color:rgba(0,0,0,0.045);border:1px solid rgba(0,0,0,0.075)}
 html[data-theme=aurora][data-mode=light] .aur-seg button{color:rgba(20,20,20,0.6)}
 html[data-theme=aurora][data-mode=light] .aur-link{color:#000a4b}
@@ -1660,7 +1653,7 @@ html{scrollbar-gutter:stable}
       </div>
 
       <div id="gateError" class="hidden p-3 rounded bg-[#EAF1FF] border border-[#D6DFEE] text-xs text-[#0254EC] leading-relaxed"></div>
-      <div class="pft-ver">Version 87 · 18 Dec 2026</div>
+      <div class="pft-ver">Version 88 · 25 Dec 2026</div>
     </div>
   </div>
 
@@ -1788,7 +1781,6 @@ html{scrollbar-gutter:stable}
             <p class="aur-sub">See where your income went and how much stayed with you, for the period you picked.</p>
             <div id="auroraSankey" class="dune-sankey"></div>
             <div id="auroraSankeyStats" class="aur-stats"></div>
-            <p id="auroraSankeyNote" class="aur-note hidden"></p>
           </div>
         </article>
         <article class="reckoner-card aur-card">
@@ -1917,7 +1909,7 @@ html{scrollbar-gutter:stable}
               <option value="Cancelled">Cancelled / Closed</option>
             </select>
             <button onclick="openLogEmiModal()" class="px-3 py-1.5 rounded bg-[#0254EC] hover:bg-[#0143C2] text-white text-xs font-semibold cursor-pointer">+ Log New EMI Payment (Auto-Syncs)</button>
-            <button onclick="openAddRecurringModal()" class="px-3 py-1.5 rounded bg-[#01123F] hover:bg-[#0A2468] text-white text-xs font-semibold cursor-pointer">+ Add Fixed Expense / EMI / Sub</button>
+            <button onclick="openNewRecurringModal()" class="px-3 py-1.5 rounded bg-[#01123F] hover:bg-[#0A2468] text-white text-xs font-semibold cursor-pointer">+ Add Fixed Expense / EMI / Sub</button>
             <button onclick="toggleSegment('subs-master-table')" id="btn-seg-subs-master-table" class="hide-toggle-btn">👁️ Hide</button>
           </div>
         </div>
@@ -2215,7 +2207,7 @@ html{scrollbar-gutter:stable}
               <span>Include Vehicle &amp; Car Loan</span>
             </label>
             <button onclick="openCustomBsItemModal()" class="px-3 py-1.5 rounded bg-[#01123F] text-white text-xs font-semibold cursor-pointer">+ Add Asset</button>
-            <button onclick="openAddRecurringModal()" class="px-3 py-1.5 rounded border border-[#D6DFEE] bg-[#F4F7FD] text-[#393F49] text-xs font-semibold cursor-pointer" title="A loan or EMI: what is still owed counts as a liability">+ Add Loan / Liability</button>
+            <button onclick="openNewRecurringModal()" class="px-3 py-1.5 rounded border border-[#D6DFEE] bg-[#F4F7FD] text-[#393F49] text-xs font-semibold cursor-pointer" title="A loan or EMI: what is still owed counts as a liability">+ Add Loan / Liability</button>
             <button onclick="window.print()" class="no-print px-3 py-1.5 rounded border border-[#D6DFEE] bg-white text-xs font-semibold text-[#25242F] cursor-pointer" title="Print or save the balance sheet as PDF">🖨 Print / PDF</button>
             <button onclick="toggleSegment('bs-top-summary')" id="btn-seg-bs-top-summary" class="hide-toggle-btn">👁️ Hide</button>
           </div>
@@ -3186,7 +3178,7 @@ html{scrollbar-gutter:stable}
           <button onclick="resetAllData()" class="px-3 py-2 rounded border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-800 cursor-pointer">Erase all my data</button>
         </div>
       </div>
-      <div class="pft-ver">Tracker Version 87 · 18 Dec 2026</div>
+      <div class="pft-ver">Tracker Version 88 · 25 Dec 2026</div>
     </div>
   </div>
 
@@ -3367,8 +3359,7 @@ html{scrollbar-gutter:stable}
     // MASTER STATE
     // =========================================================================
     // ── Google sign-in ───────────────────────────────────────────────────────
-    // Paste your OAuth Client ID between the quotes (see SETUP-GUIDE.md).
-    // It is not a secret. If left empty, the sign-in screen asks for it once.
+    // The app's OAuth Client ID. It is not a secret.
     const GOOGLE_CLIENT_ID = '878958619380-c9pjesrpe7sfcge9gmar2oisltfs0fk9.apps.googleusercontent.com';
 
     let activeUserId = 'guest';
@@ -3733,7 +3724,7 @@ html{scrollbar-gutter:stable}
     function applyAppData(raw, opts = {}) {
       const d = pftSanitizeDeep(raw || {});
       const blank = pftBlankData();
-      const pick = (key, current) => Array.isArray(d[key]) ? d[key] : (opts.merge ? current : blank[key]);
+      const pick = (key, current) => Array.isArray(d[key]) ? d[key].filter(x => x && typeof x === 'object') : (opts.merge ? current : blank[key]);      // a damaged entry is left out, not a reason to stop half way
 
       bankAccounts = pick('bankAccounts', bankAccounts);
       creditCards = pick('creditCards', creditCards);
@@ -3763,7 +3754,7 @@ html{scrollbar-gutter:stable}
       const seen = new Set();
       let maxId = 1000;
       transactions.forEach(t => { const n = Number(t.id); if (Number.isFinite(n) && n > maxId) maxId = n; });
-      transactions = transactions.filter(t => t && typeof t === 'object').map(t => {
+      transactions = transactions.map(t => {
         let id = Number(t.id);
         if (!Number.isFinite(id) || seen.has(id)) id = ++maxId;
         seen.add(id);
@@ -3771,9 +3762,7 @@ html{scrollbar-gutter:stable}
         return { ...t, id, amount: Number(t.amount) || 0, month: ym ? PFT_MONTHS[Number(ym.slice(5)) - 1] : (t.month || '') };
       });
 
-      initialBaselineTxnsSnapshot = Array.isArray(d.baselineSnapshot)
-        ? d.baselineSnapshot
-        : (opts.merge ? initialBaselineTxnsSnapshot : []);
+      initialBaselineTxnsSnapshot = pick('baselineSnapshot', initialBaselineTxnsSnapshot);
       // Cards saved before statement tracking existed get a statement anchor from their stored figures
       creditCards.forEach(c => {
         if (c.stmt) return;
@@ -3889,7 +3878,7 @@ html{scrollbar-gutter:stable}
       const rows = getMonthRows(true);
       const thisYear = String(new Date().getFullYear());
       const years = [...new Set([thisYear, ...rows.map(r => r.ym.slice(0, 4))])].sort().reverse();
-      if (selectedPeriod !== 'ALLTIME' && !years.includes(selectedPeriod.slice(selectedPeriod.startsWith('M:') ? 2 : 2, 6))) selectedPeriod = `Y:${thisYear}`;
+      if (selectedPeriod !== 'ALLTIME' && !years.includes(selectedPeriod.slice(2, 6))) selectedPeriod = `Y:${thisYear}`;
       const optClass = 'class="bg-[#01123F] text-white"';
       const ysig = years.join('|');
       if (ySel.dataset.sig !== ysig) {
@@ -4155,7 +4144,7 @@ html{scrollbar-gutter:stable}
         if (i.status !== 'Active') return;
         const isEmi = i.type === 'EMI & Loan';
         if (isEmi && emiEndYm(i) < cur) return;
-        let due = null;
+        let due;
         if (i.cycle === 'Monthly') {
           const day = parseDueDay(i.dueWindow);
           if (!day) return;
@@ -4723,10 +4712,6 @@ html{scrollbar-gutter:stable}
       if (tabId === 'balancesheet') renderBalanceSheetTab();
       applyAllSegmentVisibility();
     }
-
-    // =========================================================================
-    // TAB 1: OVERVIEW & CASH FLOW RENDERER
-    // =========================================================================
 
     // =========================================================================
     // YEARLY TRENDS: lifestyle inflation, salary growth and the parameters worth watching every year
@@ -5636,8 +5621,6 @@ html{scrollbar-gutter:stable}
     // =========================================================================
     // EDIT / ADD RECURRING ITEM (EMI & LOAN, FIXED BILL, SUBSCRIPTION, MANDATE)
     // =========================================================================
-
-
     function getEmiOutstanding(item) {
       if (item.outstanding !== undefined && item.outstanding !== null && item.outstanding !== '' && !(item.outstandingYm && loanSchedule(item))) {
         return Number(item.outstanding) || 0;
@@ -6023,9 +6006,8 @@ html{scrollbar-gutter:stable}
         emiId: isEmi ? item.id : '',
         remarks: remark
       };
-      if (isEmi) item.clearedMonths = Math.min(item.totalMonths, item.clearedMonths + 1);
       closeModal('logEmiModal');
-      attemptAddTransactionWithDuplicateCheck(newTxn);
+      attemptAddTransactionWithDuplicateCheck(newTxn, () => { if (isEmi) item.clearedMonths = Math.min(item.totalMonths, item.clearedMonths + 1); });      // counted only if the payment is really added
       renderSubsTab();
     }
 
@@ -6289,7 +6271,6 @@ html{scrollbar-gutter:stable}
           prevBill: 0,
           totalTxns: 0,
           remainingDue: 0,
-          spend2026: 0,
           entries: 0,
           notes: '',
           hidden: false
@@ -6388,7 +6369,7 @@ html{scrollbar-gutter:stable}
       } else {
         if (isNew) {
           creditCards.push({ id: entityId, name, shortTag, mask, dueDay, prevBill: 0, totalTxns: 0, baseTotalTxns: 0, remainingDue: 0, baseRemainingDue: 0,
-            spend2026: 0, entries: 0, notes, hidden: false, cycleFrom: 0, cycleTo: 0 });
+            entries: 0, notes, hidden: false, cycleFrom: 0, cycleTo: 0 });
         } else {
           const card = creditCards.find(c => c.id === entityId);
           if (card) { card.name = name; card.shortTag = shortTag; card.mask = mask; card.dueDay = dueDay; card.notes = notes; }
@@ -6478,18 +6459,18 @@ html{scrollbar-gutter:stable}
     }
     function cardLedgerBillOn(card, date) {              // what the ledger adds up to for a bill on this date
       const tmp = Object.assign({}, card, { stmts: cardConfirmed(card).filter(x => Math.abs((new Date(x.date) - new Date(date)) / 86400000) > 10).concat([{ date }]) });
-      const l = cardLive(tmp, addDaysStr(date, 0)); const s = l && l.statements.find(x => x.date === date);
+      const l = cardLive(tmp, date); const s = l && l.statements.find(x => x.date === date);
       return s ? s.total : null;
     }
-    function openStmtArrived(cardId, preset) {
+    function openStmtArrived(cardId) {
       const c = creditCards.find(x => x.id === cardId); if (!c) return;
-      const live = c.stmt ? cardLive(c) : null, p = preset || {};
-      const guess = p.date || (live && !live.last.confirmed && !live.last.anchor ? live.last.date : (live ? (live.nextStmt <= todayStr() ? live.nextStmt : live.last.date) : todayStr()));
+      const live = c.stmt ? cardLive(c) : null;
+      const guess = (live && !live.last.confirmed && !live.last.anchor ? live.last.date : (live ? (live.nextStmt <= todayStr() ? live.nextStmt : live.last.date) : todayStr()));
       document.getElementById('saCardId').value = c.id;
       document.getElementById('saTitle').textContent = `${c.name}${c.mask ? ' (' + c.mask + ')' : ''} — statement arrived`;
       document.getElementById('saDate').value = guess;
-      document.getElementById('saDue').value = p.due || cardDueSmart(c, guess); document.getElementById('saDue').dataset.auto = p.due ? '' : '1';
-      document.getElementById('saAmt').value = p.amount ? Number(p.amount).toFixed(2) : '';
+      document.getElementById('saDue').value = cardDueSmart(c, guess); document.getElementById('saDue').dataset.auto = '1';
+      document.getElementById('saAmt').value = '';
       saSync();
       const conf = cardConfirmed(c).slice(-6).reverse();
       document.getElementById('saList').innerHTML = conf.length ? `<div class="sa-list-h">Bills you confirmed</div>${conf.map(x => `<div class="sa-row"><span>${shortDate(x.date)} ${x.date.slice(0, 4)} · due ${x.due ? shortDate(x.due) : '—'}${x.amount ? ' · ' + formatINR(x.amount, 2) : ''}</span><button type="button" onclick="cardRemoveStatement('${c.id}', '${x.date}')" title="Remove">✕</button></div>`).join('')}` : '';
@@ -7266,14 +7247,14 @@ html{scrollbar-gutter:stable}
       attemptAddTransactionWithDuplicateCheck(candidate);
     }
 
-    function attemptAddTransactionWithDuplicateCheck(candidate) {
+    function attemptAddTransactionWithDuplicateCheck(candidate, onAdded) {
       const duplicateMatch = transactions.find(t =>
         t.date === candidate.date &&
         Math.abs(Number(t.amount) - Number(candidate.amount)) < 0.01 &&
         t.accountId === candidate.accountId
       );
       if (duplicateMatch) {
-        pendingDuplicateCandidate = { existing: duplicateMatch, incoming: candidate };
+        pendingDuplicateCandidate = { existing: duplicateMatch, incoming: candidate, onAdded };
         document.getElementById('dupExistingSummary').textContent =
           `#${duplicateMatch.id} · ${duplicateMatch.date} · ${duplicateMatch.sub} · ${formatINR(duplicateMatch.amount, 2)} (${getAccountOrCardName(duplicateMatch.accountId)})`;
         document.getElementById('dupIncomingSummary').textContent =
@@ -7283,7 +7264,7 @@ html{scrollbar-gutter:stable}
         document.getElementById('dupGuardError').classList.add('hidden');
         openModal('duplicateGuardModal');
       } else {
-        transactions.unshift(candidate);
+        transactions.unshift(candidate); if (onAdded) onAdded();
         reconcileBalancesWithLedger();
         renderLedgerTab();
       }
@@ -7304,7 +7285,7 @@ html{scrollbar-gutter:stable}
       }
       pendingDuplicateCandidate.existing.remarks = rem1;
       pendingDuplicateCandidate.incoming.remarks = rem2;
-      transactions.unshift(pendingDuplicateCandidate.incoming);
+      transactions.unshift(pendingDuplicateCandidate.incoming); if (pendingDuplicateCandidate.onAdded) pendingDuplicateCandidate.onAdded();
       pendingDuplicateCandidate = null;
       closeModal('duplicateGuardModal');
       reconcileBalancesWithLedger();
@@ -7465,7 +7446,6 @@ html{scrollbar-gutter:stable}
       const pages = [];
       for (let pn = 1; pn <= pdf.numPages; pn++) {
         if (onPage) onPage(pn, pdf.numPages);
-        if (window.pftOcrOverride) { pages.push(await window.pftOcrOverride(pn, pdf.numPages)); continue; }     // automated tests feed recorded pages here
         const page = await pdf.getPage(pn), vp = page.getViewport({ scale: OCR_SCALE });
         const cv = document.createElement('canvas'); cv.width = Math.ceil(vp.width); cv.height = Math.ceil(vp.height);
         const ctx = cv.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
@@ -7475,7 +7455,6 @@ html{scrollbar-gutter:stable}
         pages.push({ lines: (data.lines || []).map(l => ({ words: (l.words || []).map(x => ({ t: x.text, c: Math.round(x.confidence), b: [x.bbox.x0, x.bbox.y0, x.bbox.x1, x.bbox.y1] })) })) });
         cv.width = cv.height = 0;
       }
-      window.pftOcrLast = pages;                 // kept for "See what was read" and for checking
       return pages;
     }
     // OCR words → the same "cells" the text reader makes (positions in PDF points), so one parser handles both
@@ -7661,7 +7640,7 @@ html{scrollbar-gutter:stable}
               const desc = !near ? '' : cells.filter(c => c.x < amts[0].c.x && !stmtAmountCell(c.s, amtOpts)).map(c => c.s).join(' ').replace(/\s+/g, ' ').trim();
               if (desc && !NOT_TXN.test(desc)) {
                 flush(); contN = 0;
-                const p0 = amts[0].p; let side = p0.side || (p0.neg ? (isCard ? 'cr' : 'dr') : (isCard ? 'dr' : 'dr'));
+                const p0 = amts[0].p; let side = p0.side || (p0.neg && isCard ? 'cr' : 'dr');
                 if (cols.out != null || cols.inn != null) { const dO = cols.out != null ? Math.abs(mid(amts[0].c) - cols.out) : 1e9, dI = cols.inn != null ? Math.abs(mid(amts[0].c) - cols.inn) : 1e9; side = dI < dO ? 'cr' : 'dr'; }
                 cur = { date: prev.date, desc, debit: side === 'dr' ? p0.v : 0, credit: side === 'cr' ? p0.v : 0, descX: cells[0].x, check: true, pg: cells.pg };
                 return;
@@ -7824,7 +7803,7 @@ html{scrollbar-gutter:stable}
       const sel = (id, val, opts) => `<select id="${id}" class="sl-in">${opts.map(([v, t]) => `<option value="${v}" ${v === val ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
       const txt = (id, val, ph) => `<input id="${id}" class="sl-in" value="${esc(val)}" placeholder="${esc(ph)}" />`;
       const tag = document.getElementById('stmtLayoutTag'); if (tag) tag.textContent = stmtLayoutIsCustom(L) ? 'your settings' : 'automatic';
-      let raw = '';
+      let raw;
       if (stmtLastRead) raw = stmtLastRead.lines.slice(0, 120).map(cs => cs.map(c => c.s).join('   │   ')).join('\n');
       else raw = String((document.getElementById('stmtPasteBox') || {}).value || '').split('\n').slice(0, 60).join('\n');
       box.innerHTML = `
@@ -7996,7 +7975,7 @@ html{scrollbar-gutter:stable}
     function isCardBillPayment(tx) { return tx && tx.flow === 'Transfer' && (tx.sub === 'Credit Card Bill' || tx.cat === 'Card Repayment' || /credit card bill/i.test(tx.sub || '')); }
     // Card payments saved without a card (typed in the ledger, or imported before this existed) get linked once, when it is clear which card.
     let cardAutoLinkBusy = false;
-    function autoLinkCardPayments(quiet) {
+    function autoLinkCardPayments() {
       if (cardAutoLinkBusy) return 0; cardAutoLinkBusy = true;
       let n = 0;
       try {
@@ -8011,7 +7990,7 @@ html{scrollbar-gutter:stable}
             if (g.id) { x.cardId = g.id; x.cardLinkHow = g.how; n++; }
           });
       } finally { cardAutoLinkBusy = false; }
-      if (n) { try { scheduleSave(); } catch (e) {} if (!quiet) notify(`Linked ${n} card payment${n > 1 ? 's' : ''} to ${n > 1 ? 'their' : 'its'} card bill${n > 1 ? 's' : ''}`); }
+      if (n) { try { scheduleSave(); } catch (e) {} notify(`Linked ${n} card payment${n > 1 ? 's' : ''} to ${n > 1 ? 'their' : 'its'} card bill${n > 1 ? 's' : ''}`); }
       return n;
     }
 
@@ -8054,13 +8033,14 @@ html{scrollbar-gutter:stable}
       const seenInFile = new Map();
       const rows = []; const stat = { unreadable: 0, dupes: 0, cardPayments: 0, format: '' };
       const start = hdr >= 0 ? hdr + 1 : 0;
+      const title = j => duneEsc(rowsCells[hdr][j]);            // straight from the file and shown as HTML: always escaped
       stat.format = hdr >= 0
-        ? `Detected columns → Date: “${rowsCells[hdr][col.date]}”` + (col.desc >= 0 ? `, Description: “${rowsCells[hdr][col.desc]}”` : '') +
-          (col.debit >= 0 ? `, Debit: “${rowsCells[hdr][col.debit]}”` : '') + (col.credit >= 0 ? `, Credit: “${rowsCells[hdr][col.credit]}”` : '') + (col.amt >= 0 ? `, Amount: “${rowsCells[hdr][col.amt]}”` : '') + (col.type >= 0 ? `, Dr/Cr: “${rowsCells[hdr][col.type]}”` : '')
+        ? `Detected columns → Date: “${title(col.date)}”` + (col.desc >= 0 ? `, Description: “${title(col.desc)}”` : '') +
+          (col.debit >= 0 ? `, Debit: “${title(col.debit)}”` : '') + (col.credit >= 0 ? `, Credit: “${title(col.credit)}”` : '') + (col.amt >= 0 ? `, Amount: “${title(col.amt)}”` : '') + (col.type >= 0 ? `, Dr/Cr: “${title(col.type)}”` : '')
         : 'No header row found — reading lines as: Date, Description, Amount, Expense/Income';
       for (let i = start; i < rowsCells.length; i++) {
         const c = rowsCells[i];
-        let date, desc, out = 0, inn = 0, explicitFlow = '';
+        let date, desc, out = 0, inn = 0;
         if (col) {
           date = stmtDateOf(c[col.date], L.dateOrder);
           desc = col.desc >= 0 ? c[col.desc] : c.filter((x, j) => j !== col.date && isNaN(Number(String(x).replace(/[,₹\s]/g, '')))).join(' ');
@@ -8085,8 +8065,7 @@ html{scrollbar-gutter:stable}
           const a = stmtParseAmount(c[2]);
           if (a && a.v) {
             const fl = String(c[3] || '').toLowerCase();
-            explicitFlow = /transfer/.test(fl) ? 'Transfer' : /inc|credit|\bcr\b/.test(fl) ? 'Income' : 'Expense';
-            if (explicitFlow === 'Income') inn = Math.abs(a.v); else out = Math.abs(a.v);
+            if (!/transfer/.test(fl) && /inc|credit|\bcr\b/.test(fl)) inn = Math.abs(a.v); else out = Math.abs(a.v);
           }
         }
         desc = pftCleanText(String(desc || '').replace(/\s+/g, ' ').trim());
@@ -8097,9 +8076,8 @@ html{scrollbar-gutter:stable}
         if (/^(opening|closing) balance|^balance (b\/f|c\/f)|brought forward|carried forward/i.test(desc)) continue;
         const amount = out > 0 ? out : inn;
         let flow = out > 0 ? 'Expense' : 'Income';
-        let rule = null;
         // 1) the description is literally one of your sub-categories
-        rule = categoryRules.find(r => r.sub.toLowerCase() === desc.toLowerCase());
+        let rule = categoryRules.find(r => r.sub.toLowerCase() === desc.toLowerCase());
         // 2) a merchant you imported before and categorised
         if (!rule) { const k = stmtMerchantKey(desc); if (k && learned.has(k)) rule = stmtRuleFor(learned.get(k)); }
         // 3) keywords
@@ -8266,10 +8244,6 @@ html{scrollbar-gutter:stable}
     }
 
     // =========================================================================
-    // TAB 5: CATEGORY MANAGER RENDERER
-    // =========================================================================
-
-    // =========================================================================
     // GMAIL: bank / card alert emails → transactions you review before they enter the ledger
     // • Read-only Gmail permission, asked for only when you press "Connect Gmail" (sign-in version only).
     // • Emails are read in your browser with your own Google sign-in; nothing goes to any other server.
@@ -8288,8 +8262,10 @@ html{scrollbar-gutter:stable}
       const bin = atob(String(s || '').replace(/-/g, '+').replace(/_/g, '/'));
       return new TextDecoder('utf-8').decode(Uint8Array.from(bin, c => c.charCodeAt(0)));
     }
+    // Anyone can send you an email: very long ones are cut, so a hostile one cannot freeze the page
+    const GM_MAX_HTML = 200000, GM_MAX_TEXT = 20000;
     function gmHtmlToText(h) {
-      return String(h || '').replace(/<(style|script|head)[\s\S]*?<\/\1>/gi, ' ').replace(/<br\s*\/?>|<\/(p|div|tr|li|h\d|table)>/gi, '\n').replace(/<\/td>/gi, ' ')
+      return String(h || '').slice(0, GM_MAX_HTML).replace(/<(style|script|head)[\s\S]*?<\/\1>/gi, ' ').replace(/<br\s*\/?>|<\/(p|div|tr|li|h\d|table)>/gi, '\n').replace(/<\/td>/gi, ' ')
         .replace(/<[^>]+>/g, ' ').replace(/&nbsp;/gi, ' ').replace(/&#8377;|&#x20b9;|&rupee;/gi, '₹').replace(/&amp;/gi, '&').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>').replace(/&#39;|&apos;/gi, "'").replace(/&quot;/gi, '"').replace(/&#?\w+;/g, ' ');
     }
     function gmBodyText(payload) {
@@ -8302,7 +8278,8 @@ html{scrollbar-gutter:stable}
       })(payload);
       const money = /(?:\b(?:rs|inr)|₹)[\s.:]*[0-9]/i;
       const t = plain.trim() && money.test(plain) ? plain : (gmHtmlToText(html) || plain);
-      return t.replace(/[ \t ]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim();
+      const cut = t.slice(0, GM_MAX_HTML);
+      return cut.replace(/[ \t ]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim().slice(0, GM_MAX_TEXT);
     }
     async function gmApi(path) {
       try { return await (await pftApi('/gmail/v1/users/me' + path)).json(); }
@@ -8996,8 +8973,6 @@ html{scrollbar-gutter:stable}
       if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
     })();
 
-    // ---------- Lent & Borrowed: who owes whom ----------
-
     // ---------- Balance Sheet: jump bar ----------
     const BS_SECTIONS = [
       ['bs-top-summary', 'Net worth'], ['bs-health', 'Health ratios'], ['bs-statement', 'Assets vs liabilities'],
@@ -9041,6 +9016,7 @@ html{scrollbar-gutter:stable}
       window.scrollTo({ top: tab.getBoundingClientRect().top + scrollY - 140, behavior: 'smooth' });
     }
 
+    // ---------- Lent & Borrowed: who owes whom ----------
     function lendSummary() {
       const per = { given: 0, got: 0 };
       transactions.forEach(t => {
@@ -9508,7 +9484,7 @@ html{scrollbar-gutter:stable}
         basis = recent.length ? `the average income of your last ${recent.length} month(s) — enter your salary in the forecaster (Subscriptions tab) for a precise figure` : 'no income recorded yet';
       }
       const chip = (kind, text) => `<span class="text-[10px] px-2 py-0.5 rounded font-bold ${kind === 'good' ? 'bg-emerald-50 text-emerald-800' : kind === 'warn' ? 'bg-amber-50 text-amber-800' : 'bg-rose-50 text-rose-800'}">${text}</span>`;
-      const card = (title, big, bigCls, chipHtml, lines, extra, wide, after) => `
+      const card = (title, big, bigCls, chipHtml, lines, extra, after) => `
         <div class="reckoner-subcard p-4 flex flex-col gap-1.5">
           <div class="flex items-start justify-between gap-2"><div class="text-xs font-semibold text-[#393F49]">${title}</div>${chipHtml || ''}</div>
           <div class="font-mono-num text-2xl font-bold ${bigCls} tracking-tight">${big}</div>
@@ -9577,7 +9553,7 @@ html{scrollbar-gutter:stable}
         [`Income tax ${formatINR(taxPaid)} = TDS ${formatINR(tdsSum)}${otherTax ? ` + paid yourself ${formatINR(otherTax)}` : ''}`,
           `Gross salary ${formatINR(gross)} = net ${formatINR(netSal)} + TDS ${formatINR(tdsSum)} (${salMonths.length} month${salMonths.length === 1 ? '' : 's'})`,
           `GST ${formatINR(gstPaid, 2)} ÷ gross salary · ${fyList.reduce((s, ym) => s + tmap[ym].gstN, 0)} GST entries`],
-        '', false,
+        '',
         `<details class="text-[11px] text-[#393F49] mt-1" ${tdsOpen ? 'open' : ''} ontoggle="tdsOpen = this.open"><summary class="cursor-pointer font-semibold text-[#0254EC]">Enter TDS from payslips</summary>
           <div class="space-y-1 mt-1.5">${salMonths.length ? salMonths.slice().reverse().map(ym => `<label class="flex items-center justify-between gap-2"><span>${ymLabel(ym)} <span class="text-[#9AA1AF]">· net ${formatINR(sal[ym])}</span></span><input type="number" min="0" step="0.01" class="${tin}" value="${tds[ym] !== undefined ? tds[ym] : ''}" placeholder="TDS" onchange="setTds('${ym}', this.value)" /></label>`).join('') : '<div class="text-[#9AA1AF]">No salary credits in this FY yet (sub-category “Salary &amp; Bonus”).</div>'}</div>
         </details>
@@ -10581,10 +10557,6 @@ html{scrollbar-gutter:stable}
       }
     }
 
-    function openAddRecurringModal() {
-      openNewRecurringModal();
-    }
-
     function openCustomBsItemModal() {
       const card = document.getElementById('otherAssetsCard');
       if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -10648,8 +10620,7 @@ html{scrollbar-gutter:stable}
     }
 
     const PFT_STATUS_TEXT = {
-      saved: 'Saved to Drive', pending: 'Saving…', syncing: 'Syncing…',
-      offline: 'Offline · on device', reauth: 'Reconnect Drive', error: 'Sync problem', local: 'Not signed in'
+      reauth: 'Reconnect Drive', error: 'Sync problem'
     };
     let pftSaveState = 'local';
     function setSaveStatus(state) {
@@ -10658,7 +10629,7 @@ html{scrollbar-gutter:stable}
       const txt = document.getElementById('saveStatusText');
       if (!dot || !txt) return;
       const problem = ['error', 'reauth'].includes(state);          // saving itself is silent; only something you must act on shows
-      dot.hidden = !problem; dot.classList.toggle('is-error', problem); dot.classList.remove('is-pending');
+      dot.hidden = !problem; dot.classList.toggle('is-error', problem);
       txt.textContent = problem ? PFT_STATUS_TEXT[state] : 'Backup';
       const modalLine = document.getElementById('dataModalStatusLine');
       if (modalLine) pftRenderDataModalStatus();
@@ -10693,7 +10664,7 @@ html{scrollbar-gutter:stable}
         const { savedAt, ...comparable } = data;
         const json = JSON.stringify(comparable);
         if (json === pftLastSavedJson) {
-          if (!pftDrive.dirty && ['pending'].includes(pftSaveState)) setSaveStatus('saved');
+          if (!pftDrive.dirty && pftSaveState === 'pending') setSaveStatus('saved');
           return;
         }
         pftLastSavedJson = json;
@@ -10745,8 +10716,8 @@ html{scrollbar-gutter:stable}
     // • Sign-in uses Google Identity Services (OAuth 2.0 token flow, in a popup).
     // • Scope is drive.file only: this app can read/write ONLY the files it
     //   created itself — never the rest of the user's Drive.
-    // • The access token lives in memory only (never written to storage) and
-    //   expires after about an hour.
+    // • The access token is kept for this tab only (sessionStorage) and expires
+    //   after about an hour.
     // • Every Google account gets its own data file in its own Drive, so a new
     //   Google ID is automatically a brand-new, separate user.
     // =========================================================================
@@ -10757,7 +10728,6 @@ html{scrollbar-gutter:stable}
     const pftAuth = { tokenClient: null, token: null, expiresAt: 0, user: null, pending: null, refreshing: false, lastAutoRefresh: 0, autoRefreshBlocked: false };
     const pftDrive = { ready: false, fileId: null, folderId: null, headRev: null, syncing: false, again: false, timer: null, dirty: false, gen: 0, lastSyncedAt: null, lastRemoteCheck: 0 };
 
-    function pftClientId() { return GOOGLE_CLIENT_ID; }
     function pftTokenValid() { return !!pftAuth.token && Date.now() < pftAuth.expiresAt; }
 
     // ---------- Sign-in gate ----------
@@ -10800,7 +10770,7 @@ html{scrollbar-gutter:stable}
 
     function pftInitTokenClient() {
       pftAuth.tokenClient = google.accounts.oauth2.initTokenClient({
-        client_id: pftClientId(),
+        client_id: GOOGLE_CLIENT_ID,
         scope: PFT_DRIVE_SCOPE,
         callback: resp => {
           const p = pftAuth.pending; pftAuth.pending = null;
@@ -11245,7 +11215,11 @@ html{scrollbar-gutter:stable}
           pftAuth.autoRefreshBlocked = false;
           if (pftDrive.fromDevice) {                                    // first connection since the app opened from this device's copy
             saveAppDataNow(); pftDrive.ready = false;
-            return pftOpenUserData(u).then(() => { if (explicit) notify('Reconnected to Google Drive'); });
+            const rev = pftDrive.headRev;
+            return pftOpenUserData(u).then(() => { if (explicit) notify('Reconnected to Google Drive'); }, e => {
+              // the connection dropped half way: back to this device's copy, so what you type next is still saved here
+              Object.assign(pftDrive, { ready: true, fromDevice: true, headRev: rev }); setSaveStatus('reauth'); scheduleSave(); throw e;
+            });
           }
           pftRememberSession();
           setSaveStatus(pftDrive.dirty ? 'pending' : 'saved');
@@ -11324,7 +11298,7 @@ html{scrollbar-gutter:stable}
 
     function pftSyncNowFromUi() {
       saveAppDataNow();
-      if (!pftTokenValid()) { pftRefreshTokenIfNeeded(true); return; }
+      if (!pftTokenValid() || pftDrive.fromDevice) { pftRefreshTokenIfNeeded(true); return; }
       if (!pftDrive.dirty) { notify('Already up to date in Google Drive'); return; }
       pftSyncNow();
     }
@@ -11482,7 +11456,7 @@ html{scrollbar-gutter:stable}
     withToast('saveRecurringItemEdit', 'Saved');
     withToast('saveAccountOrCardFromModal', 'Account / card saved');
     withToast('saveBulkBalances', 'Balances updated');
-        withToast('confirmLogEmiPayment', 'Payment logged to the ledger');
+    withToast('confirmLogEmiPayment', 'Payment logged to the ledger');
     withToast('saveTransactionFromModal', 'Transaction saved');
     // a transaction saved from the balance sheet (e.g. "+ GST entry") refreshes that page straight away
     (function () { const orig = window.saveTransactionFromModal; window.saveTransactionFromModal = function (...a) { const r = orig.apply(this, a); if (activeTab === 'balancesheet') renderBalanceSheetTab(); return r; }; })();
@@ -11575,7 +11549,7 @@ html{scrollbar-gutter:stable}
       closeFabMenu();
       if (kind === 'txn') openTransactionModal();
       if (kind === 'emi') openLogEmiModal();
-      if (kind === 'recurring') openAddRecurringModal();
+      if (kind === 'recurring') openNewRecurringModal();
       if (kind === 'statement') openStatementModal();
       if (kind === 'balances') openBulkBalanceUpdaterModal();
     }
@@ -12014,15 +11988,14 @@ html{scrollbar-gutter:stable}
   }
 
   function auroraSankeyInfo(sk) {
-    const stats = document.getElementById('auroraSankeyStats'), note = document.getElementById('auroraSankeyNote'); if (!stats || !note) return;
-    if (!sk) { stats.innerHTML = ''; note.innerHTML = ''; return; }
+    const stats = document.getElementById('auroraSankeyStats'); if (!stats) return;
+    if (!sk) { stats.innerHTML = ''; return; }
     const inv = sk.inv || 0, spent = sk.spent, left = sk.inc - spent;
     stats.innerHTML = `<div class="aur-stat"><span>Income</span><strong class="g">${formatINR(sk.inc)}</strong></div>
       <div class="aur-stat" title="${sk.refunds > .5 ? `After ${formatINR(sk.refunds)} of category refunds: the same figure as Total Expense` : 'The same figure as Total Expense'}"><span>Spent</span><strong>${formatINR(spent)}</strong></div>
       <div class="aur-stat"><span>Invested</span><strong class="g">${formatINR(inv)}</strong></div>
       ${left - inv < -0.5 ? `<div class="aur-stat ${left < -0.5 ? 'warn' : 'ok'}" title="${left < -0.5 ? `Spending was ${formatINR(-left)} more than income${inv > 0.5 ? ', and all investing came from savings too' : ''}` : `Income covered the spending; ${formatINR(inv - left)} of the investing came from money you already had`}"><span>From savings</span><strong>${formatINR(inv - left)}</strong></div>`
         : `<div class="aur-stat ok" title="Income left after spending and investing"><span>Kept</span><strong>${formatINR(left - inv)}</strong></div>`}`;
-    note.innerHTML = ''; note.classList.add('hidden');
   }
   let aurRange = 7;
   function setAurRange(n) { aurRange = n === 30 ? 30 : 7; auroraWeekList(); }
