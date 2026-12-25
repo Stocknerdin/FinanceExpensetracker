@@ -82,6 +82,7 @@ const CardCat = (() => {
       const next = packCatalog({ cards, lounges, valuations, changes }, addDaysStr(todayStr(), -400));
       if (!changes && data) { next.changes = data.changes; next.chAsOf = data.chAsOf; }
       if (!catalogOk(next, data ? Math.floor(data.cards.length * .85) : 150) || (data && next.asOf < data.asOf)) throw new Error('the new list did not pass the checks');
+      const has = new Set(next.cards.map(c => c.k)); creditCards.forEach(c => { if (!c.catKey) return; if (has.has(c.catKey)) delete c.catCopy; else if (map.get(c.catKey)) c.catCopy = { ...map.get(c.catKey), gone: 1 }; });      // the list drops cards a bank no longer issues; yours keeps its last known facts
       use(next); meta = { at: Date.now(), chAt: changes ? Date.now() : meta.chAt };
       if (PftVault.usable()) await PftVault.kvPut([['cat', { ...meta, data: next }]]);
       walletSyncFees(true); if (activeTab === 'banks') renderBanksTab(); return true;
@@ -89,7 +90,8 @@ const CardCat = (() => {
   }
   return { load, refresh, get: k => map.get(k) || null, all: () => data ? data.cards : [], changesFor: k => data ? data.changes.filter(c => c.ks.includes(k)) : [], asOf: () => data ? data.asOf : '', ready: () => !!data };
 })();
-const catOf = c => (c && c.catKey && CardCat.get(c.catKey)) || null;
+const catOf = c => (c && c.catKey && (CardCat.get(c.catKey) || c.catCopy)) || null;
+const catWait = c => !!c.catKey && !catOf(c);                          // chosen already, but the card list is not open yet
 const bankOf = k => (ISSUER[k.i] || [k.i, '#4650B8', '#15183C', ''])[0];
 function shortCardName(k) { const b = bankOf(k); let n = k.n.replace(/\b(credit card|bobcard)\b/gi, ' '); b.split(' ').concat(['Bank', 'Card']).forEach(w => { if (w.length > 2) n = n.replace(new RegExp('\\b' + w + '\\b', 'i'), ' '); }); n = n.replace(/\s+/g, ' ').trim(); return n.length > 1 ? n : k.n; }
 
@@ -126,7 +128,15 @@ function spendKind(t) {
 const isRefund = t => t.flow === 'Income' && /refund|reversal/i.test((t.sub || '') + ' ' + (t.cat || ''));
 const spendSign = t => t.flow === 'Expense' ? 1 : isRefund(t) ? -1 : 0;
 const txnDay = t => /^\d{4}-\d{2}-\d{2}$/.test(t.date || '') ? t.date : (txnYm(t) || '0000-00') + '-15';
-function cardLines(c, from, to) { return transactions.filter(t => t.accountId === c.id && spendSign(t) && txnDay(t) >= from && txnDay(t) <= to); }
+// One pass over the ledger per drawing, not one per card
+let byCard = null;
+function cardLines(c, from, to) {
+  if (!byCard || byCard.src !== transactions || byCard.n !== transactions.length) {
+    byCard = { src: transactions, n: transactions.length, m: new Map() }; setTimeout(() => { byCard = null; }, 0);
+    transactions.forEach(t => { if (spendSign(t)) { const l = byCard.m.get(t.accountId); l ? l.push(t) : byCard.m.set(t.accountId, [t]); } });
+  }
+  return (byCard.m.get(c.id) || []).filter(t => { const d = txnDay(t); return d >= from && d <= to; });
+}
 
 // =====================================================================================================
 // ANNUAL FEE: what counts towards the waiver
@@ -184,7 +194,7 @@ function walletSyncFees(tell) {
 // =====================================================================================================
 const BRANDS = { amazon: /\bamazon|amzn/, flipkart: /flipkart/, myntra: /myntra/, ajio: /\bajio/, nykaa: /nykaa/, swiggy: /swiggy|instamart/, zomato: /zomato/, uber: /\buber/, ola: /\bola\b|olacabs/, rapido: /rapido/, bookmyshow: /bookmyshow|book my show/, bigbasket: /big ?basket/, blinkit: /blinkit/, zepto: /zepto/, jiomart: /jiomart/, 'tata cliq': /tata ?cliq/, croma: /\bcroma/, '1mg': /1mg/, 'tata neu': /tata ?neu/, 'reliance digital': /reliance digital/, 'reliance smart': /reliance (smart|retail|fresh)/, cleartrip: /cleartrip/, makemytrip: /makemytrip|\bmmt\b/, easemytrip: /easemytrip/, yatra: /\byatra/, ixigo: /ixigo/, irctc: /irctc/, indigo: /indigo\b|goindigo/, spicejet: /spicejet/, 'air india': /air india/, netflix: /netflix/, sonyliv: /sonyliv/, 'cult.fit': /cult\.?fit/, dominos: /domino/, oyo: /\boyo\b/, pvr: /\bpvr\b/, apollo: /apollo/, netmeds: /netmeds/, 'urban company': /urban ?company/, 'shoppers stop': /shoppers ?stop/, samsung: /samsung/, tanishq: /tanishq/, airtel: /airtel/, lic: /\blic\b/, hpcl: /hpcl|hindustan petroleum|\bhp pay/, bpcl: /bpcl|bharat petroleum/, 'indian oil': /indian ?oil|iocl/, 'jio-bp': /jio-?bp/, eazydiner: /eazydiner|payeazy/, snapdeal: /snapdeal/, igp: /\bigp\b/ };
 const brandCache = new Map();
-function brandsIn(s) { s = String(s || '').toLowerCase(); if (!s) return []; let r = brandCache.get(s); if (!r) { r = Object.keys(BRANDS).filter(b => BRANDS[b].test(s)); if (brandCache.size > 4000) brandCache.clear(); brandCache.set(s, r); } return r; }
+function brandsIn(s) { s = String(s || '').toLowerCase(); if (!s) return []; let r = brandCache.get(s); if (!r) { r = Object.keys(BRANDS).filter(b => BRANDS[b].test(s)); if (brandCache.size > 20000) brandCache.clear(); brandCache.set(s, r); } return r; }
 // A rate that needs a special route (the bank's portal, a paid pack, one app) is never assumed for an ordinary purchase
 const NEEDS_ROUTE = /smartbuy|portal|gallery|ishop|unbox|travel with points|travel edge|bank mobile app|first app|paid benefit|subscription tier|chosen|shopwise|billpay|0101 app|cred app|cheq|google pay|phonepe|freecharge app|upi|via the|paytm|scapia|jupiter|nova|benefit pack|weekend|saturday/i;
 function rowScope(row) {
@@ -273,7 +283,7 @@ function parseOffer(text, base) {
   const pct = n(g('(\\d{1,2}(?:\\.\\d+)?)\\s?%\\s*(?:instant|off|discount|cash ?back|savings?|extra|flat|additional)') || g('(?:save|get|enjoy|extra|flat|upto|up to)\\s+(\\d{1,2})\\s?%'));
   const max = n(g(`(?:up ?to|max(?:imum)?(?: discount| cash ?back)?(?: of)?|capped at)\\s*${money}`)), min = n(g(`(?:min(?:imum)?\\.?(?: (?:spends?|purchase|order|transaction|cart|value|txn))*(?: of)?|(?:spends?|orders?|purchases?|transactions?|shop(?:ping)?) (?:of|above|over|worth)|above|on a spend of)\\s*:?\\s*${money}`));
   let flat = pct ? 0 : n(g(`(?:flat|get|save|extra|instant)\\s+${money}\\s*(?:off|cash ?back|discount|instant|back)`) || g(`${money}\\s*(?:off|cash ?back|discount|instant discount)`)); if (flat && flat === max && !pct) flat = max;
-  const code = (/(?:\bcode|\bcoupon(?: code)?|\bpromo(?: code)?)\s*[:\-–]?\s*(?:is\s+)?([A-Z][A-Z0-9]{3,14})\b/.exec(t) || /\buse\s+([A-Z]{2,}[0-9A-Z]{2,12})\b/.exec(t) || [])[1] || '';
+  const code = (/\b(?:[Cc]ode|CODE|[Cc]oupon|COUPON|[Pp]romo|PROMO)\s*[:\-–]?\s*(?:is\s+)?([A-Z][A-Z0-9]{3,14})\b/.exec(t) || /\b[Uu]se\s+([A-Z]{2,}[0-9A-Z]{2,12})\b/.exec(t) || [])[1] || '';
   const shop = brandsIn(t)[0] || '', till = offerDate(t, base);
   const bank = Object.keys(ISSUER).filter(i => new RegExp('\\b' + ISSUER[i][0].replace(/ (Bank|Card)$/i, '').replace(/ /g, '\\s?') + '\\b', 'i').test(t));
   const what = pct ? `${pct}% off${max ? ` up to ${formatINR(max)}` : ''}` : flat ? `${formatINR(flat)} off` : '';
@@ -296,12 +306,12 @@ function cardArt(c, k, extra = '') {
   return `<span class="wl-art ${k && /SUPER/.test(k.t) ? 'is-metal' : ''}" style="--c1:${is[1]};--c2:${is[2]}">
     <span class="wl-top"><b>${wEsc(k ? is[0] : c.name)}</b>${ltf ? '<em class="wl-ltf">Lifetime free</em>' : ''}</span>
     <span class="wl-chip" aria-hidden="true"></span>
-    <span class="wl-name">${wEsc(k ? shortCardName(k) : 'Which card is this?')}</span>
+    <span class="wl-name">${wEsc(k ? shortCardName(k) : c.id && catWait(c) ? ' ' : 'Which card is this?')}</span>
     <span class="wl-bot"><span>${l4 ? '•••• ' + l4 : '&nbsp;'}</span><i>${wEsc(k ? ({ MASTERCARD: 'Mastercard', VISA: 'VISA', RUPAY: 'RuPay', AMEX: 'AMEX', DINERS: 'Diners' }[k.nw] || k.nw) : '')}</i></span>${extra}</span>`;
 }
 // One line under each card: the most useful thing to know about it now
 function cardHint(c) {
-  const k = catOf(c); if (!k) return ['ask', 'Tap to choose your card'];
+  const k = catOf(c); if (!k) return catWait(c) ? ['', 'Opening the card list…'] : ['ask', 'Tap to choose your card'];
   const s = cardFeeStatus(c), o = liveOffers(c).filter(x => x.till && daysTo(x.till) <= 3)[0];
   if (o) return ['due', `Offer ends ${daysTo(o.till) <= 0 ? 'today' : daysTo(o.till) === 1 ? 'tomorrow' : 'in ' + daysTo(o.till) + ' days'}`];
   if (!s) return ['', 'Fee not published'];
@@ -316,7 +326,7 @@ function cardHint(c) {
 // Front page: only changes that cost or earn you something (all of them are inside the card)
 const newsMatters = x => !!x.big || ['reward', 'redemption', 'lounge', 'milestone', 'benefit', 'transfer'].includes(x.t) || (x.t === 'fee' && /annual|waiver|waived|renewal|foreign|forex|markup|surcharge|rent|wallet|utilit/i.test(x.ti));
 function renderWallet() {
-  const box = document.getElementById('walletBody'); if (!box) return;
+  byCard = null; const box = document.getElementById('walletBody'); if (!box) return;
   const cards = creditCards.filter(c => !c.hidden), known = cards.filter(c => catOf(c)), from = addDaysStr(todayStr(), -364);
   let ltf = 0, risk = 0, val = 0; known.forEach(c => { const s = cardFeeStatus(c), r = cardRewards(c, from, todayStr()); if (s && s.kind === 'ltf') ltf++; else if (s && s.fee > 0 && !s.waived) risk += s.fee; if (r) val += r.val; });
   document.getElementById('walletHeading').textContent = `My cards${cards.length ? ` (${cards.length})` : ''}`;
@@ -325,7 +335,7 @@ function renderWallet() {
   const soon = known.flatMap(c => CardCat.changesFor(c.catKey).filter(newsMatters).filter(x => (x.d.length === 7 ? x.d + '-28' : x.d) >= addDaysStr(todayStr(), -30)).map(x => ({ c, x }))).sort((a, b) => a.x.d < b.x.d ? -1 : 1);
   const news = soon.slice(0, 3).map(({ c, x }) => `<button class="wl-news ${x.g < 0 ? 'bad' : x.g > 0 ? 'ok' : ''}" onclick="openCardSheet('${c.id}','news')"><b>${wEsc(shortCardName(catOf(c)))}</b><span>${wEsc(x.ti)}</span><i>${x.d > todayStr() ? 'from ' : ''}${wDay(x.d)}</i></button>`).join('');
   box.innerHTML = `${lock}
-    <div class="wl-rail" role="list" aria-label="Your cards">${cards.map(c => { const [cls, t] = cardHint(c); return `<div role="listitem"><button class="wl-card" onclick="${catOf(c) ? `openCardSheet('${c.id}')` : `openAddCard('${c.id}')`}">${cardArt(c, catOf(c))}<span class="wl-hint ${cls}">${wEsc(t)}</span></button></div>`; }).join('')}
+    <div class="wl-rail" role="list" aria-label="Your cards">${cards.map(c => { const [cls, t] = cardHint(c); return `<div role="listitem"><button class="wl-card" ${catWait(c) ? 'disabled' : `onclick="${catOf(c) ? `openCardSheet('${c.id}')` : `openAddCard('${c.id}')`}"`}>${cardArt(c, catOf(c))}<span class="wl-hint ${cls}">${wEsc(t)}</span></button></div>`; }).join('')}
       <div role="listitem"><button class="wl-card wl-plus" onclick="openAddCard()"><span class="wl-art"><span>+</span>Add a card</span><span class="wl-hint">Pick it by name</span></button></div></div>
     ${known.length ? `<dl class="wl-sum"><div><dt>Lifetime free</dt><dd>${ltf} of ${cards.length}</dd></div><div><dt>Annual fees not yet waived</dt><dd class="${risk ? 'bad' : 'ok'}">${formatINR(risk)}</dd></div><div><dt>Rewards earned, last 12 months <small>(estimate)</small></dt><dd class="ok">${formatINR(val)}</dd></div></dl>
     ${news ? `<div class="wl-newsbox"><h3>Changes to your cards</h3>${news}${soon.length > 3 ? `<p>${soon.length - 3} more inside the cards.</p>` : ''}</div>` : ''}
@@ -382,7 +392,7 @@ function addCardSave(e) {
   let c = WL.forCard && creditCards.find(x => x.id === WL.forCard); const isNew = !c, d4 = last4Mask(get('acLast4').value, isNew ? 'XX0000' : c.mask);
   if (isNew) { c = { id: 'CARD_' + Date.now(), name: k.n.replace(/ Credit Card$/i, ''), shortTag: shortCardName(k).split(' ')[0], mask: d4, dueDay: '15th of month', prevBill: 0, totalTxns: 0, baseTotalTxns: 0, remainingDue: 0, baseRemainingDue: 0, entries: 0, notes: '', hidden: false, cycleFrom: 0, cycleTo: 0 }; creditCards.push(c); setCardAnchor(c, 0, 0); }
   else c.mask = d4;
-  if (c.catKey !== k.k) { delete c.waiverEx; delete c.points; } c.catKey = k.k;
+  if (c.catKey !== k.k) { delete c.waiverEx; delete c.points; delete c.catCopy; } c.catKey = k.k;
   if (get('acLtf').checked) c.ltfYou = true; else delete c.ltfYou;
   const on = get('acOpen').value; if (/^\d{4}-\d{2}-\d{2}$/.test(on) && on <= todayStr()) c.openedOn = on;
   walletFee(c); const s = document.getElementById('ledgerAccFilter'); if (s) delete s.dataset.init;
@@ -419,14 +429,14 @@ function sheetFee(c, k) {
       <span class="wl-bar" role="img" aria-label="${Math.round(pct)}% of the spending needed"><i style="width:${pct}%"></i><i class="maybe" style="width:${pm}%"></i></span></div>
       ${wRow('Counts for certain', `${formatINR(w.sure)} of ${formatINR(s.need)}`)}${w.maybe ? wRow(`Not sure it counts<small>${names(w.kinds.maybe)}</small>`, formatINR(w.maybe), 'due') : ''}${w.out ? wRow(`Does not count<small>${names(w.kinds.out)}</small>`, formatINR(w.out), 'bad') : ''}
       ${wRow('Card year', `${wDay(s.startDate)} to ${wDay(s.endDate)}`)}
-      <h4>What your bank leaves out</h4><p class="wl-p">${w.rule ? (w.rule.you ? 'Set by you.' : `From ${wLink(w.rule.src, w.rule.by)}, read on ${wDay(w.rule.on)}.${w.rule.from > todayStr() ? ` It starts on ${wDay(w.rule.from)}; until then these still count.` : ''}`) : 'I could not find a published list for this card, so spending that banks often leave out is marked “not sure”. If your bank tells you, tap what it leaves out.'}</p>
+      <h4>What your bank leaves out</h4><p class="wl-p">${w.rule ? (w.rule.you ? 'Set by you.' : `From ${wLink(w.rule.src, w.rule.by)}, read on ${wDay(w.rule.on)}.${w.rule.from > todayStr() ? ` It starts on ${wDay(w.rule.from)}; until then these still count.` : ''}`) : 'No published list was found for this card, so spending that banks often leave out is marked “not sure”. If your bank tells you, tap what it leaves out.'}</p>
       <div class="wl-chips" role="group" aria-label="Spending the bank leaves out">${SPEND_RISKY.concat('rail').map(x => `<button aria-pressed="${!!(w.rule && w.rule.ex.includes(x))}" onclick="wRule('${x}')">${SPEND[x]}</button>`).join('')}</div>${w.rule && w.rule.you ? `<button class="wl-a" onclick="wRule('')">Go back to the bank’s published rule</button>` : ''}`;
   }
   const mine = c.fee && c.fee.type && c.fee.src !== 'cat', differs = mine && c.fee.type !== 'ltf' && k.af != null && (Number(c.fee.amount) !== k.af || (Number(c.fee.waiveAt) || 0) !== k.fw);
   if (mine) h += `<p class="wl-p">${differs ? `You entered this fee yourself. The card list says: ${feeText(k)}.` : 'You entered this fee yourself.'} <button class="wl-a" onclick="wUseList()">Use the card list instead</button></p>`;
   if (!k.ltf && k.af) h += `<h4>About your card</h4><label for="wsOpen" class="wl-lab">Date you got it</label><input id="wsOpen" class="wl-in" type="date" max="${todayStr()}" value="${wEsc(c.openedOn || '')}" onchange="wSet('openedOn',this.value)" /><label class="wl-check"><input type="checkbox" ${c.ltfYou ? 'checked' : ''} onchange="wSet('ltfYou',this.checked)" /> The bank gave me this card lifetime free</label>`;
   if (s && s.last && !s.last.waived) h += `<p class="wl-p">The card year that ended on ${wDay(s.last.end)} fell short, so its fee may be on your next bill.</p>`;
-  return h + `<h4>Other charges</h4>${k.jf ? wRow('Joining fee', formatINR(k.jf) + ' + GST') : ''}${k.fx != null ? wRow('Spending in another currency', `${k.fx}% + GST`) : ''}${k.apr != null ? wRow('Interest if you pay late', `${k.apr}% a month`) : ''}<p class="wl-src">Card facts from ${wLink('https://cardadvisor.in/cards/' + k.k, 'CardAdvisor')}, last changed ${wDay(k.lv)}. <button class="wl-a" onclick="closeModal('cardSheetModal');openAddCard('${c.id}')">This is not my card</button></p>`;
+  return h + `<h4>Other charges</h4>${k.jf ? wRow('Joining fee', formatINR(k.jf) + ' + GST') : ''}${k.fx != null ? wRow('Spending in another currency', `${k.fx}% + GST`) : ''}${k.apr != null ? wRow('Interest if you pay late', `${k.apr}% a month`) : ''}<p class="wl-src">Card facts from ${wLink('https://cardadvisor.in/cards/' + k.k, 'CardAdvisor')}, last changed ${wDay(k.lv)}.${k.gone ? ' It is no longer in the list, so these are the last known facts: check them with your bank.' : ''} <button class="wl-a" onclick="closeModal('cardSheetModal');openAddCard('${c.id}')">This is not my card</button></p>`;
 }
 function wRule(x) {
   const c = creditCards.find(y => y.id === WL.card); if (!x) delete c.waiverEx;
@@ -465,7 +475,7 @@ function sheetOffers(c, k) {
 }
 function wOfferSee() {
   const o = parseOffer(document.getElementById('wsOffer').value), b = document.getElementById('wsOfferSee'), c = creditCards.find(y => y.id === WL.card), k = catOf(c); if (!document.getElementById('wsOffer').value.trim()) { b.innerHTML = ''; return; }
-  b.innerHTML = !o.ok ? '<p class="wl-p">I cannot see a discount in this text yet. It needs something like “10% off” or “₹500 cashback”.</p>'
+  b.innerHTML = !o.ok ? '<p class="wl-p">No discount found in this text yet. It needs something like “10% off” or “₹500 cashback”.</p>'
     : `<div class="wl-read"><b>${wEsc(o.title)}</b><span>${[o.min ? 'on ' + formatINR(o.min) + ' or more' : 'no minimum found', o.till ? 'till ' + wDay(o.till) : 'no end date found', o.code ? 'code ' + wEsc(o.code) : ''].filter(Boolean).join(' · ')}</span>${o.till && o.till < todayStr() ? '<span class="bad">This offer has ended.</span>' : ''}${o.bank.length && !o.bank.includes(k.i) ? `<span class="bad">The text names ${wEsc(ISSUER[o.bank[0]][0])}, not ${wEsc(bankOf(k))}.</span>` : ''}<label for="wsTill">End date</label><input id="wsTill" type="date" min="${todayStr()}" value="${o.till}" /><button class="btn-blue" onclick="wAddOffer()">Save this offer</button></div>`;
 }
 function saveOffer(c, o, src) { const L = Array.isArray(c.offers) ? c.offers : (c.offers = []); if (L.some(x => x.title === o.title && x.till === o.till && x.code === o.code)) return false; L.push({ id: 'O' + Date.now() + Math.floor(Math.random() * 1000), title: pftCleanText(o.title), shop: o.shop, pct: o.pct, flat: o.flat, max: o.max, min: o.min, code: o.code, till: o.till, src, added: todayStr() }); return true; }

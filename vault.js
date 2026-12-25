@@ -15,7 +15,8 @@ const PftVault = (() => {
   let writing = null, waiting = null;
 
   function usable() { return !window.PFT_LOCAL && !!(window.crypto && crypto.subtle && window.indexedDB); }
-  const rnd = n => crypto.getRandomValues(new Uint8Array(n));
+  const rnd = n => crypto.getRandomValues(new Uint8Array(n)), kid = () => Array.from(rnd(8), b => b.toString(16).padStart(2, '0')).join('');
+  let told = false;
 
   // ---------- the browser database ----------
   function db() {
@@ -62,7 +63,7 @@ const PftVault = (() => {
     try {
       if (rec && rec.d) { dek = await aesKey(await unseal(rec.dev, rec.d, 'dev:' + uid)); return 'open'; }
       const raw = rnd(32);
-      rec = { v: 1, mode: 'device', dev: await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']), auto: 5, fails: 0, until: 0 };
+      rec = { v: 1, kid: kid(), mode: 'device', dev: await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']), auto: 5, fails: 0, until: 0 };
       rec.d = await seal(rec.dev, raw, 'dev:' + uid);
       await kvPut([['k:' + uid, rec]]); dek = await aesKey(raw); return 'open';
     } catch (e) { console.warn('vault', e); dek = null; return 'off'; }
@@ -93,8 +94,9 @@ const PftVault = (() => {
   async function setPin(pin, copy) {
     const bad = pinProblem(pin); if (bad) throw new Error(bad);
     if (!rec || !dek) throw new Error('This browser cannot keep an encrypted copy, so the app lock is not available here.');
+    if (copy) copy = frozen(copy);
     await settled();
-    const raw = rnd(32), salt = rnd(16), key = await aesKey(raw), next = { ...rec, mode: 'lock', fails: 0, until: 0 };
+    const raw = rnd(32), salt = rnd(16), key = await aesKey(raw), next = { ...rec, kid: kid(), mode: 'lock', fails: 0, until: 0 };
     delete next.d; delete next.bio;
     next.pin = { salt, rounds: PIN_ROUNDS, box: await wrap(raw, await pinKey(pin, salt, PIN_ROUNDS), 'pin') };
     const pairs = [['k:' + uid, next]];
@@ -103,7 +105,7 @@ const PftVault = (() => {
   }
   async function removeLock(pin, copy) {
     await rawWithPin(pin); await settled();
-    const raw = rnd(32), key = await aesKey(raw), next = { ...rec, mode: 'device', d: await seal(rec.dev, raw, 'dev:' + uid) };
+    const raw = rnd(32), key = await aesKey(raw), next = { ...rec, kid: kid(), mode: 'device', d: await seal(rec.dev, raw, 'dev:' + uid) };
     delete next.pin; delete next.bio;
     const pairs = [['k:' + uid, next]]; if (copy) pairs.push(['c:' + uid, await packCopy(key, copy)]);
     await kvPut(pairs); rec = next; dek = key;
@@ -134,7 +136,8 @@ const PftVault = (() => {
   }
 
   // ---------- the encrypted copy ----------
-  async function packCopy(key, obj) { const b = await seal(key, te.encode(JSON.stringify(obj)), 'copy:' + uid); return { iv: b.iv, ct: b.ct, dirty: !!obj.dirty, at: Date.now() }; }
+  const frozen = obj => ({ json: JSON.stringify(obj), dirty: !!obj.dirty });          // taken at once: a change made while encrypting belongs to the next copy
+  async function packCopy(key, obj) { const f = obj.json ? obj : frozen(obj), b = await seal(key, te.encode(f.json), 'copy:' + uid); return { iv: b.iv, ct: b.ct, dirty: f.dirty, at: Date.now() }; }
   async function read(userId) {
     if (!dek || uid !== userId) return null;
     const oldKey = 'pft_cache_' + userId; let old = null;
@@ -150,9 +153,14 @@ const PftVault = (() => {
   // Writes happen one after another and only the newest waiting one is kept
   function write(obj) {
     if (!dek) return Promise.resolve(false);
-    waiting = obj; if (writing) return writing;
-    writing = (async () => { try { while (waiting) { const o = waiting; waiting = null; await kvPut([['c:' + uid, await packCopy(dek, o)]]); } return true; } catch (e) { console.warn('vault', e); return false; } finally { writing = null; } })();
+    waiting = frozen(obj); if (writing) return writing;
+    writing = (async () => { try { while (waiting) { const o = waiting; waiting = null; if (!await sameKey()) return false; await kvPut([['c:' + uid, await packCopy(dek, o)]]); } return true; } catch (e) { console.warn('vault', e); return false; } finally { writing = null; } })();
     return writing;
+  }
+  async function sameKey() {
+    const now = await kvGet('k:' + uid); if (now && now.kid === rec.kid) return true;
+    if (!told) { told = true; notify('The app lock was changed in another tab. Reload this tab to go on.', 'info', { actionLabel: 'Reload', onAction: () => location.reload(), duration: 20000 }); }
+    return false;                                                      // Drive still gets this tab’s changes
   }
   async function settled() { while (writing) await writing; }
   async function hasUnsaved(userId) { try { const b = await kvGet('c:' + userId); return !!(b && b.dirty); } catch (e) { return false; } }

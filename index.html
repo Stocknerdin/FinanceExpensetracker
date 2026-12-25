@@ -2970,7 +2970,7 @@ html{scrollbar-gutter:stable}
       <!-- Row 2: Account / Card Number & Bill Due Day (for Cards) -->
       <div id="acNumberDueRow" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         <div id="acNumberCol">
- <label class="block text-xs font-semibold text-[#334155] mb-1.5" for="acMaskInput">Last 4 digits only</label>
+          <label class="block text-xs font-semibold text-[#334155] mb-1.5" for="acMaskInput">Last 4 digits only</label>
           <input type="text" id="acMaskInput" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="1234" class="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs font-medium text-[#0F172A] focus:outline-none focus:border-[#0254EC]" />
         </div>
         <div id="acDueDayCol" class="sm:col-span-2">
@@ -6397,7 +6397,7 @@ html{scrollbar-gutter:stable}
 
       const name = document.getElementById('acDisplayNameInput').value.trim() || (entityType === 'BANK' ? 'Bank Account' : 'Credit Card');
       const shortTag = document.getElementById('acShortTagInput').value.trim() || name.split(' ')[0];
-      const mask = last4Mask(document.getElementById('acMaskInput').value);
+      const was = (bankAccounts.concat(creditCards).find(x => x.id === entityId) || {}).mask, mask = last4Mask(document.getElementById('acMaskInput').value, was && !/\d/.test(was) ? was : '');
       const dueSel = Number(document.getElementById('acDueDaySel').value) || 15;
       const dueDay = `${recOrdinal(dueSel)} of month`;
       const bal1 = Number(document.getElementById('acBal1Input').value) || 0;
