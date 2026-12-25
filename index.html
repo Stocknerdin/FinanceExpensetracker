@@ -10993,76 +10993,9 @@ html{scrollbar-gutter:stable}
     }
 
     // Re-render everything after the data set changes (sign-in, restore, remote update)
-    // your correction (25 Nov 2026): Axis closed May 2022 at ₹12,931.76 (the June 2022 sheet opens with it), not ₹34,924.66
-    function pftFixAxisMay2022() {
-      const s = ((statementHistory['2022-05'] || {}).banks || {}).AXIS_ACC;
-      if (!s || Math.abs((Number(s.closing) || 0) - 34924.66) > 0.005) return false;
-      s.closing = 12931.76; return true;
-    }
-    // the Excel import (23 Nov 2026) saved November 2026's bank balances while the month was still running: dropped, so
-    // November always follows your entries (also after it ends, and December opens on the right balance)
-    function pftFixNov2026Banks() {
-      const h = statementHistory['2026-11'], b = h && h.banks;
-      if (!b || !b.HDFC_ACC || Math.abs((Number(b.HDFC_ACC.closing) || 0) - 158824.13) > 0.005 || !b.AXIS_ACC || Math.abs((Number(b.AXIS_ACC.closing) || 0) - 223.17) > 0.005) return false;
-      delete h.banks; return true;
-    }
-    // your correction (25 Nov 2026): the Feb–May 2021 sheets write card spending as a minus (like the bank column), so those 50 card
-    // lines came in the wrong way round (spending as money in, card payments and cashback as spending). Turned round once.
-    // id → amount as imported (+ came in as money in, − as spending); a line you have changed since is left alone
-    const PFT_2021_CARD_FLIP = {1044:-5,1054:-5700,1058:323.36,1059:354,1060:1323,1061:3806,1062:588.82,1063:2088,1064:238.73,1065:257.5,1066:-12,1068:323.36,1071:218.4,1072:99,1083:440,1084:-5,1088:630,1089:630,1096:9384.44,1097:-2000,1101:-10121,1106:218.4,1107:625.8,1108:-66,1113:2121,1120:2185,1122:202.36,1124:410,1130:9370.82,1131:205,1132:426.71,1133:289,1134:465.34,1135:98,1136:341.24,1137:208.59,1138:129,1139:76,1140:143,1141:126.1,1142:1512.74,1143:-14946,1144:-35,1154:-1275.83,1155:9352,1156:49,1162:607.7,1163:423,1164:45,1165:97.05};
-    function pftFix2021CardSigns() {
-      const cards = new Set(creditCards.map(c => c.id)); let n = 0;
-      transactions.forEach(t => {
-        const was = PFT_2021_CARD_FLIP[Number(t.id)];
-        if (t.signFixed || was === undefined || !cards.has(t.accountId) || !/^2021-0[2-5]/.test(t.date || '')) return;
-        if (t.flow !== (was > 0 ? 'Income' : 'Expense') || Math.abs((Number(t.amount) || 0) - Math.abs(was)) > 0.005) return;
-        t.flow = t.flow === 'Income' ? 'Expense' : 'Income'; t.signFixed = 1; n++;
-      });
-      // Karthi's order / phone (Oct–Nov 2021): bought for him and paid back in full, so money lent and repaid, not your spending;
-      // the ₹7,000 of Jan 2021 is the cash you put into Axis (the cash side is already "Cash & ATM"), not a fixed deposit
-      const RECAT = { 1459: ['Lent & Borrowed', 'Money Received', 4700], 1460: ['Lent & Borrowed', 'Money Given', 4679], 1468: ['Lent & Borrowed', 'Money Received', 22800],
-        1512: ['Lent & Borrowed', 'Money Given', 22749], 1012: ['Transfers', 'Cash & ATM', 7000] };
-      transactions.forEach(t => {
-        const r = RECAT[Number(t.id)]; if (!r || t.recat2021 || Math.abs((Number(t.amount) || 0) - r[2]) > 0.005 || !/^2021-/.test(t.date || '')) return;
-        t.cat = r[0]; t.sub = r[1]; t.recat2021 = 1; n++;
-      });
-      return n > 0;
-    }
-    // 1 Jun 2026: the Axis side of your ₹30,000 HDFC → Axis transfer was set to "Transfer" (= money leaving Axis); the money
-    // arrived, so it is money in again (shown as "Transfer in", never counted as income)
-    function pftFixAxisTransferIn() {
-      const t = transactions.find(x => Number(x.id) === 6857);
-      if (!t || t.accountId !== 'AXIS_ACC' || t.flow !== 'Transfer' || t.date !== '2026-06-01' || Math.abs((Number(t.amount) || 0) - 30000) > 0.005 || categoryKind(t.cat) !== 'transfer') return false;
-      t.flow = 'Income'; return true;
-    }
-    function pftFixCarEmiNov2026() {
-      let n = 0; const a = transactions.find(x => Number(x.id) === 7608), b = transactions.find(x => Number(x.id) === 7615);
-      if (a && a.emiId === 'EMI_CAR' && a.flow === 'Income' && a.accountId === 'HSBC_CARD' && Math.abs((Number(a.amount) || 0) - 1201) < 0.005) { a.emiId = ''; n++; }
-      if (b && !b.emiId && b.accountId === 'HDFC_ACC' && b.flow === 'Expense' && Math.abs((Number(b.amount) || 0) - 16000) < 0.005 && b.date === '2026-11-06' && recurringItems.some(r => r.id === 'EMI_CAR')) { b.emiId = 'EMI_CAR'; n++; }
-      return n > 0;
-    }
-    // your car loan terms (26 Nov 2026): ₹10,34,000 taken 12 Aug 2026 at 7.65% for 84 months, EMI ₹15,936; 7.9% from 8 Oct 2026
-    // (first charged in the November EMI); statement balance ₹10,04,941.05 in Nov 2026. Filled in once.
-    function pftFixHsbcNovBill() {                       // HSBC's 1 Nov 2026 bill was ₹18,905.13 (paid exactly that on 12 Nov; your sheet's remaining due)
-      const c = creditCards.find(x => x.id === 'HSBC_CARD');
-      if (!c || !c.stmt || c.billFixNov2026) return false;
-      const paid = transactions.some(x => x.cardId === 'HSBC_CARD' && x.flow === 'Transfer' && x.date === '2026-11-12' && Math.abs(x.amount - 18905.13) < 0.01);
-      if (!paid) return false;
-      c.billFixNov2026 = true;                           // once only: a bill you remove later stays removed
-      if (!cardConfirmed(c).some(x => Math.abs((new Date(x.date) - new Date('2026-11-01')) / 86400000) <= 10)) c.stmts = (Array.isArray(c.stmts) ? c.stmts : []).concat([{ date: '2026-11-01', due: '2026-11-20', amount: 18905.13, src: 'you' }]);
-      return true;
-    }
-    function pftFixCarLoanTerms() {
-      const it = recurringItems.find(x => x.id === 'EMI_CAR');
-      if (!it || it.type !== 'EMI & Loan' || it.loanAmount || it.termsSet2611) return false;
-      Object.assign(it, { loanAmount: 1034000, loanFrom: '2026-08', baseEmi: 15936, amount: 15936, monthlyEquiv: 15936, interestRate: '7.65', interestType: 'Floating Interest',
-        rateChanges: [{ from: '2026-11', rate: 7.9 }], outstanding: 1004941.05, outstandingYm: '2026-11', totalMonths: 84, startEnd: 'Sep 2026 → Aug 2033 (84m)', termsSet2611: 1 });
-      return true;
-    }
     function pftAfterDataApplied() {
       if (!appSettings.invRedeemSub) { appSettings.invRedeemSub = 1; if (ALL_CATEGORIES.includes('Investments') && !categoryRules.some(r => r.sub === 'Investment Redemption')) categoryRules.push({ sub: 'Investment Redemption', cat: 'Investments' }); }     // once: you may rename or delete it
       ['theme', 'fixes', 'taxCategoryDone'].forEach(k => { delete appSettings[k]; });      // settings older versions kept and nothing reads now
-      const fixed = pftFixAxisMay2022() | pftFix2021CardSigns() | pftFixNov2026Banks() | pftFixAxisTransferIn() | pftFixCarEmiNov2026() | pftFixCarLoanTerms() | pftFixHsbcNovBill();
       ['ledgerCatFilter', 'ledgerAccFilter'].forEach(id => { const el = document.getElementById(id); if (el) delete el.dataset.init; });
       syncForecastInputs();
       populateForecasterMonths();
@@ -11071,7 +11004,6 @@ html{scrollbar-gutter:stable}
       switchTab(activeTab);
       pftLastSavedJson = pftComparableJson();
       renderBackupReminder();
-      if (fixed) { pftLastSavedJson = null; setTimeout(() => { try { saveAppDataNow(); } catch (e) {} }, 0); }      // save the corrected balance
     }
 
     function pftEnterApp() {
