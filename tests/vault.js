@@ -5,8 +5,9 @@ const raw = p => p.evaluate(async () => {                                      /
   const out = []; for (let i = 0; i < localStorage.length; i++) out.push(localStorage.key(i) + '=' + localStorage.getItem(localStorage.key(i))); for (let i = 0; i < sessionStorage.length; i++) out.push(sessionStorage.key(i) + '=' + sessionStorage.getItem(sessionStorage.key(i)));
   const box = await PftVault.kvGet('c:1001'); return { text: out.join('\n'), copy: box ? new TextDecoder('latin1').decode(new Uint8Array(box.ct)) : '', size: box ? box.ct.byteLength : 0 }; });
 const pin = async (p, v) => { await p.fill('#lockPin', v); await p.click('#lockBtn'); };
-const locked = p => p.waitForFunction(() => !document.getElementById('gate-lock').classList.contains('hidden'), null, { timeout: 15000 });
-const opened = p => p.waitForFunction(() => !document.body.classList.contains('is-locked') && pftDrive.ready, null, { timeout: 15000 });
+const ready = "document.readyState === 'complete' && typeof PftVault !== 'undefined'";                    // never look at a page in the middle of a reload
+const locked = p => p.waitForFunction(`${ready} && !document.getElementById('gate-lock').classList.contains('hidden')`, null, { timeout: 15000 });
+const opened = p => p.waitForFunction(`${ready} && !document.body.classList.contains('is-locked') && pftDrive.ready`, null, { timeout: 15000 });
 module.exports = async ok => {
   const a = await open({ edit: d => { d.creditCards[0].mask = '4111 1111 1111 1111'; d.creditCards[0].notes = 'CVV: 123, card 4111-1111-1111-1111'; } }), { page: p, state } = a, ev = (f, x) => p.evaluate(f, x);
   // ---- full numbers
