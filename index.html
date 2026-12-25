@@ -11,7 +11,7 @@
       if (m === 'light') document.querySelector('meta[name="theme-color"]').setAttribute('content', '#F3F5FB'); })();</script>
   <meta name="referrer" content="no-referrer" />
   <!-- Only this page, Google sign-in, the Google Drive API and Google Fonts may be contacted. -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ 'wasm-unsafe-eval'; worker-src blob: 'self'; manifest-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data: https://*.googleusercontent.com; connect-src https://portfolio-ledger-ag2p.onrender.com https://www.googleapis.com https://accounts.google.com/gsi/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/; frame-src https://accounts.google.com/gsi/; base-uri 'none'; form-action 'none'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ 'wasm-unsafe-eval'; worker-src blob: 'self'; manifest-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; font-src https://fonts.gstatic.com; img-src 'self' data: https://*.googleusercontent.com; connect-src 'self' https://cardadvisor.in/data/cards.json https://cardadvisor.in/data/lounges.json https://cardadvisor.in/data/valuations.json https://cardadvisor.in/data/changes.json https://portfolio-ledger-ag2p.onrender.com https://www.googleapis.com https://accounts.google.com/gsi/ https://cdn.jsdelivr.net/npm/tesseract.js-core@5.1.1/ https://cdn.jsdelivr.net/npm/@tesseract.js-data/eng@1.0.0/; frame-src https://accounts.google.com/gsi/; base-uri 'none'; form-action 'none'" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="Finance" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -1618,6 +1618,7 @@ html{scrollbar-gutter:stable}
 }
 [role=dialog]:focus{outline:none}
 </style>
+  <link rel="stylesheet" href="wallet.css?v=88" />
 </head>
 <body class="pb-28 md:pb-16 is-locked">
   <!-- SIGN-IN GATE: nothing else is shown (or loaded) until a Google account signs in -->
@@ -1652,6 +1653,17 @@ html{scrollbar-gutter:stable}
         <div id="gateLoadingText" class="text-sm font-medium text-[#393F49]">Loading…</div>
       </div>
 
+      <!-- State: locked -->
+      <form id="gate-lock" class="hidden lock-form" onsubmit="PftLock.pin(event)" autocomplete="off">
+        <p>This app is locked.</p>
+        <label for="lockPin">PIN</label>
+        <input id="lockPin" type="password" inputmode="numeric" autocomplete="off" enterkeyhint="go" />
+        <p id="lockError" class="sec-err hidden" role="alert"></p>
+        <button id="lockBtn" class="btn-blue">Unlock</button>
+        <button type="button" id="lockBioBtn" class="btn-ghost hidden" onclick="PftLock.bio()">Use fingerprint</button>
+        <button type="button" class="lock-forgot" onclick="PftLock.forgot()">Forgot the PIN? Start again with Google</button>
+      </form>
+
       <!-- State: opened from a local file (Google sign-in needs a web address) -->
       <div id="gate-setup" class="hidden space-y-3">
         <div class="p-3 rounded bg-[#FFFBEB] border border-[#FDE68A] text-xs text-[#92400E] leading-relaxed">
@@ -1660,7 +1672,7 @@ html{scrollbar-gutter:stable}
       </div>
 
       <div id="gateError" class="hidden p-3 rounded bg-[#EAF1FF] border border-[#D6DFEE] text-xs text-[#0254EC] leading-relaxed"></div>
-      <div class="pft-ver">Version 87 · 18 Dec 2026</div>
+      <div class="pft-ver">Version 88 · 25 Dec 2026</div>
     </div>
   </div>
 
@@ -1984,6 +1996,13 @@ html{scrollbar-gutter:stable}
     <!-- TAB 3: BANKS & CREDIT CARDS                                           -->
     <!-- ===================================================================== -->
     <div id="tab-banks" class="space-y-5 hidden">
+      <section class="reckoner-card p-5 wl" aria-labelledby="walletHeading">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E3E9F4]">
+          <h2 id="walletHeading" class="font-serif-editorial text-lg font-bold text-[#25242F]">My cards</h2>
+          <button onclick="toggleSegment('wallet')" id="btn-seg-wallet" class="hide-toggle-btn">👁️ Hide</button>
+        </div>
+        <div id="seg-wallet"><div id="walletBody" class="pt-4"></div></div>
+      </section>
       <div id="banksPeriodNote" class="hidden px-4 py-2.5 rounded-md bg-[#FFFBEB] border border-[#FDE68A] text-xs text-[#92400E] leading-relaxed"></div>
       <!-- Bank Accounts Card -->
       <div class="reckoner-card p-5">
@@ -2951,8 +2970,8 @@ html{scrollbar-gutter:stable}
       <!-- Row 2: Account / Card Number & Bill Due Day (for Cards) -->
       <div id="acNumberDueRow" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         <div id="acNumberCol">
-          <label class="block text-xs font-semibold text-[#334155] mb-1.5">Account / Card Number</label>
-          <input type="text" id="acMaskInput" placeholder="e.g. XX1234" class="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs font-medium text-[#0F172A] focus:outline-none focus:border-[#0254EC]" />
+ <label class="block text-xs font-semibold text-[#334155] mb-1.5" for="acMaskInput">Last 4 digits only</label>
+          <input type="text" id="acMaskInput" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="1234" class="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E8F0] bg-white text-xs font-medium text-[#0F172A] focus:outline-none focus:border-[#0254EC]" />
         </div>
         <div id="acDueDayCol" class="sm:col-span-2">
           <label class="block text-xs font-semibold text-[#334155] mb-1.5">Billing Cycle &amp; Due Date (Cards)</label>
@@ -3069,6 +3088,7 @@ html{scrollbar-gutter:stable}
       <p class="text-xs text-[#393F49] leading-relaxed">Your tracker lives in this account’s Google Drive, in the folder <strong>“Personal Finance Tracker”</strong>. Each Google account has its own completely separate data — to add another person, sign out and sign in with their Google account.</p>
       <div id="gmAccountBox" class="gm-box"></div>
       <div id="pftInstallBox" class="pft-install"></div>
+      <button onclick="PftLock.openSettings()" class="w-full px-3 py-2.5 rounded bg-[#0254EC] hover:bg-[#0143C2] text-white text-xs font-semibold cursor-pointer">Security &amp; app lock</button>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <button onclick="closeModal('userSyncModal'); openDataModal()" class="px-3 py-2.5 rounded bg-[#0E6245] hover:bg-[#0B4F37] text-white text-xs font-semibold cursor-pointer">Data, backup &amp; sync</button>
         <button onclick="pftSignOut()" class="px-3 py-2.5 rounded bg-[#01123F] hover:bg-[#000E36] text-white text-xs font-semibold cursor-pointer">Sign out / switch account</button>
@@ -3081,6 +3101,36 @@ html{scrollbar-gutter:stable}
   </div>
 
   <!-- WELCOME (first sign-in of a new Google account) -->
+  <div id="addCardModal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4">
+    <div class="reckoner-card max-w-md w-full p-6 max-h-[92vh] overflow-y-auto wl">
+      <div class="flex items-center justify-between border-b border-[#D6DFEE] pb-2.5 mb-4">
+        <h3 id="addCardTitle" class="font-serif-editorial text-lg font-bold text-[#25242F]">Add a card</h3>
+        <button onclick="closeModal('addCardModal')" class="text-lg font-bold text-[#717783] cursor-pointer">✕</button>
+      </div>
+      <div id="addCardBody"></div>
+    </div>
+  </div>
+
+  <div id="cardSheetModal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4">
+    <div id="cardSheetScroll" class="reckoner-card max-w-lg w-full p-6 max-h-[92vh] overflow-y-auto wl">
+      <div class="flex items-center justify-between border-b border-[#D6DFEE] pb-2.5 mb-4">
+        <h3 id="cardSheetTitle" class="font-serif-editorial text-lg font-bold text-[#25242F]">Card</h3>
+        <button onclick="closeModal('cardSheetModal')" class="text-lg font-bold text-[#717783] cursor-pointer">✕</button>
+      </div>
+      <div id="cardSheetBody"></div>
+    </div>
+  </div>
+
+  <div id="securityModal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4">
+    <div class="reckoner-card max-w-md w-full p-6 max-h-[92vh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-[#D6DFEE] pb-2.5 mb-4">
+        <h3 class="font-serif-editorial text-lg font-bold text-[#25242F]">Security &amp; app lock</h3>
+        <button onclick="closeModal('securityModal')" class="text-lg font-bold text-[#717783] cursor-pointer">✕</button>
+      </div>
+      <div id="securityBody"></div>
+    </div>
+  </div>
+
   <div id="welcomeModal" class="fixed inset-0 bg-black/60 z-50 hidden items-center justify-center p-4">
     <div class="reckoner-card max-w-md w-full p-6 space-y-4">
       <div class="border-b border-[#D6DFEE] pb-2.5">
@@ -3186,7 +3236,7 @@ html{scrollbar-gutter:stable}
           <button onclick="resetAllData()" class="px-3 py-2 rounded border border-rose-200 bg-rose-50 text-xs font-semibold text-rose-800 cursor-pointer">Erase all my data</button>
         </div>
       </div>
-      <div class="pft-ver">Tracker Version 87 · 18 Dec 2026</div>
+      <div class="pft-ver">Tracker Version 88 · 25 Dec 2026</div>
     </div>
   </div>
 
@@ -3780,6 +3830,7 @@ html{scrollbar-gutter:stable}
         const rem = Number(c.remainingDue) || 0, tot = Number(c.totalTxns) || 0, prev = Number(c.prevBill) || 0;
         setCardAnchor(c, rem, rem + Math.max(0, tot - prev));
       });
+      bankAccounts.concat(creditCards).forEach(a => { if (String(a.mask || '').replace(/\D/g, '').length > 4) a.mask = last4Mask(a.mask); if (a.notes) a.notes = cardSafeText(a.notes).text; });      // a full number saved by an older version is cut to its last 4 digits
       pftLastSavedAt = d.savedAt || null;
     }
 
@@ -4191,7 +4242,7 @@ html{scrollbar-gutter:stable}
       });
       creditCards.forEach(c => {
         if (c.hidden) return;
-        const s = cardFeeStatus(c); if (!s || s.kind === 'ltf' || s.waived || !(s.fee > 0)) return;
+        const s = cardFeeStatus(c); if (!s || s.kind === 'ltf' || s.kind === 'nomonth' || s.waived || !(s.fee > 0)) return;
         const due = dueDateInMonth(s.renewYm, Number(c.cycleTo) || 1);
         if (due > horizon || due < new Date(today.getTime() - 20 * 86400000)) return;
         out.push({ title: `${c.name} annual fee`, due, amt: s.fee, via: s.kind === 'fixed' ? 'charged every year' : `waived if ${formatINR(s.left)} more is spent by ${shortDate(s.endDate)}`, kind: 'Annual fee', action: `switchTab('banks'); setTimeout(() => { const e = document.getElementById('feesCard'); if (e) e.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 150)`, btn: 'Details' });
@@ -5068,41 +5119,33 @@ html{scrollbar-gutter:stable}
     // The card year is the 12 months before the renewal month: renewal in Apr 2027 → spends from Apr 2026 to Mar 2027 count.
     function cardFeeOf(c) { const f = c && c.fee; return f && f.type ? f : null; }
     function cardFeeTotal(f) { return Math.round((Number(f.amount) || 0) * (f.gst === false ? 1 : 1.18) * 100) / 100; }
-    function cardSpendBetween(c, fromYm, toYm) {          // purchases on the card, less refunds
-      let s = 0;
-      transactions.forEach(t => {
-        if (t.accountId !== c.id) return;
-        const ym = txnYm(t); if (!ym || ym < fromYm || ym > toYm) return;
-        const a = Number(t.amount) || 0;
-        if (t.flow === 'Expense') s += a;
-        else if (t.flow === 'Income' && /refund|reversal/i.test((t.sub || '') + ' ' + (t.cat || ''))) s -= a;
-      });
-      return Math.max(0, Math.round(s * 100) / 100);
-    }
     function lastDayOfYm(ym) { const [y, m] = ym.split('-').map(Number); return `${ym}-${pad2(new Date(y, m, 0).getDate())}`; }
+    // Only spending that counts for certain can waive the fee: see cardWaiverSpend() and WAIVER_RULES in wallet.js
     function cardFeeStatus(c, asOf) {
       const f = cardFeeOf(c); if (!f) return null;
       if (f.type === 'ltf') return { f, kind: 'ltf', fee: 0 };
-      const today = asOf || todayStr(), ty = +today.slice(0, 4), tm = +today.slice(5, 7), m = Math.min(12, Math.max(1, Number(f.month) || 1));
-      const renewYm = `${tm <= m ? ty : ty + 1}-${pad2(m)}`;
-      const startYm = addMonths(renewYm, -12), endYm = addMonths(renewYm, -1);
-      const fee = cardFeeTotal(f), thisMonth = renewYm === today.slice(0, 7);
-      const st = { f, fee, renewYm, startYm, endYm, endDate: lastDayOfYm(endYm), thisMonth, kind: f.type };
+      const fee = cardFeeTotal(f), need = f.type === 'waivable' ? Number(f.waiveAt) || 0 : 0;
+      if (!c.openedOn && !(Number(f.month) >= 1)) return { f, fee, need, kind: fee > 0 ? 'nomonth' : 'fixed', renewYm: '' };
+      const today = asOf || todayStr(), y = cardYear(c, f.month, today), thisMonth = !y.exact && y.renewYm === today.slice(0, 7);
+      const st = { f, fee, need, renewYm: y.renewYm, startYm: y.start.slice(0, 7), endYm: y.end.slice(0, 7), startDate: y.start, endDate: y.end, thisMonth, kind: f.type };
       if (f.type === 'fixed') return Object.assign(st, { charged: true });
-      const need = Number(f.waiveAt) || 0, spent = cardSpendBetween(c, startYm, endYm);
-      const elapsed = Math.max(1, Math.min(12, monthsBetween(startYm, today.slice(0, 7)) + 1));
-      const projected = thisMonth ? spent : spent / elapsed * 12;
-      return Object.assign(st, { need, spent, left: Math.max(0, need - spent), waived: need > 0 && spent >= need, onTrack: need > 0 && projected >= need, charged: thisMonth && !(need > 0 && spent >= need), pct: need > 0 ? Math.min(100, spent / need * 100) : 0 });
+      const w = cardWaiverSpend(c, y.start, y.end), spent = w.sure, days = (p, q) => Math.round((new Date(q) - new Date(p)) / 86400000) + 1;
+      const share = Math.min(1, Math.max(1 / 12, days(y.start, today) / days(y.start, y.end))), waived = need > 0 && spent >= need;
+      if (y.exact && !y.first && y.since <= 45) st.last = { end: y.lastEnd, waived: need > 0 && cardWaiverSpend(c, y.lastStart, y.lastEnd).sure >= need };
+      return Object.assign(st, { w, spent, left: Math.max(0, need - spent), waived, maybeWaived: !waived && need > 0 && spent + w.maybe >= need, onTrack: need > 0 && spent / (thisMonth ? 1 : share) >= need, charged: thisMonth && !waived, pct: need > 0 ? Math.min(100, spent / need * 100) : 0 });
     }
     function cardFeeLineHtml(c) {
       const s = cardFeeStatus(c);
       if (!s) return `<div class="fee-line fee-unset">Annual fee: not set · <button type="button" onclick="openEditBankOrCardModal('CARD', '${c.id}')">add it</button></div>`;
       if (s.kind === 'ltf') return `<div class="fee-line fee-ok">✓ Lifetime free — no annual fee</div>`;
-      const feeTxt = `${formatINR(s.fee)}${s.f.gst === false ? '' : ' incl. GST'}`, mon = PFT_MONTHS[Number(s.f.month) - 1];
+      if (!(s.fee > 0)) return `<div class="fee-line fee-ok">✓ No annual fee listed for this card</div>`;
+      const feeTxt = `${formatINR(s.fee)}${s.f.gst === false ? '' : ' incl. GST'}`, mon = s.renewYm ? PFT_MONTHS[Number(s.renewYm.slice(5)) - 1] : '';
+      if (s.kind === 'nomonth') return `<div class="fee-line fee-unset">Annual fee ${feeTxt}${s.need ? `, waived at ${formatINR(s.need)} spent in a card year` : ''} · <button type="button" onclick="openCardSheet('${c.id}')">add the date you got the card</button></div>`;
       if (s.kind === 'fixed') return `<div class="fee-line fee-due">Annual fee ${feeTxt} · charged every ${mon}${s.thisMonth ? ' — <b>this month</b>' : ` · next ${ymLabel(s.renewYm)}`}</div>`;
       const bar = `<div class="fee-bar"><i style="width:${s.pct.toFixed(1)}%"></i></div>`;
       if (s.waived) return `<div class="fee-line fee-ok">✓ Annual fee ${feeTxt} waived for ${ymLabel(s.renewYm)} — spent ${formatINR(s.spent)} of ${formatINR(s.need)}${bar}</div>`;
       if (s.thisMonth) return `<div class="fee-line fee-bad">Annual fee ${feeTxt} due this month — card-year spend ${formatINR(s.spent)} was short of ${formatINR(s.need)}${bar}</div>`;
+      if (s.maybeWaived) return `<div class="fee-line fee-due">Annual fee ${feeTxt} in ${mon} — probably waived. ${formatINR(s.spent)} of ${formatINR(s.need)} counts for certain; ${formatINR(s.w.maybe)} more only if your bank counts it${bar}</div>`;
       return `<div class="fee-line ${s.onTrack ? 'fee-due' : 'fee-bad'}">Annual fee ${feeTxt} in ${mon} — spend ${formatINR(s.left)} more by ${shortDate(s.endDate)} to waive it (${formatINR(s.spent)} of ${formatINR(s.need)})${s.onTrack ? '' : ' · <b>at risk</b>'}${bar}</div>`;
     }
     function renderCardFees() {
@@ -5112,9 +5155,9 @@ html{scrollbar-gutter:stable}
       let expected = 0, maxFee = 0;
       const rows = withFee.map(c => {
         const s = cardFeeStatus(c);
-        if (s.kind !== 'ltf') { maxFee += s.fee; if (s.kind === 'fixed' || (!s.waived && !s.onTrack)) expected += s.fee; }
-        const type = s.kind === 'ltf' ? 'Lifetime free' : s.kind === 'fixed' ? 'Always charged' : `Waived at ${formatINR(s.need)} spend`;
-        return `<div class="fee-row"><div class="fee-name"><b>${duneEsc(c.name)}</b><span>${type}${s.kind === 'ltf' ? '' : ` · renews ${PFT_MONTHS[Number(s.f.month) - 1]}`}</span></div>${cardFeeLineHtml(c)}</div>`;
+        if (s.kind !== 'ltf') { maxFee += s.fee; if (s.kind === 'fixed' || (s.kind === 'waivable' && !s.waived && !s.onTrack)) expected += s.fee; }
+        const type = s.kind === 'ltf' ? 'Lifetime free' : !(s.fee > 0) ? 'No fee listed' : s.kind === 'fixed' || !s.need ? 'Always charged' : `Waived at ${formatINR(s.need)} spend`;
+        return `<div class="fee-row"><div class="fee-name"><b>${duneEsc(c.name)}</b><span>${type}${s.kind === 'ltf' || !s.renewYm || !(s.fee > 0) ? '' : ` · renews ${PFT_MONTHS[Number(s.renewYm.slice(5)) - 1]}`}</span></div>${cardFeeLineHtml(c)}</div>`;
       }).join('');
       box.innerHTML = `
         <div class="fee-sum">
@@ -6049,6 +6092,7 @@ html{scrollbar-gutter:stable}
     }
 
     function renderBanksTab() {
+      try { renderWallet(); } catch (e) { console.warn('wallet', e); }
       const hist = historyYm();
       const note = document.getElementById('banksPeriodNote');
       if (note) {
@@ -6261,7 +6305,7 @@ html{scrollbar-gutter:stable}
 
         document.getElementById('acDisplayNameInput').value = bank.name;
         document.getElementById('acShortTagInput').value = bank.shortTag || bank.name.replace(' Bank Savings', ' acc.');
-        document.getElementById('acMaskInput').value = bank.mask;
+        document.getElementById('acMaskInput').value = last4Of(bank.mask);
 
         // Bank accounts only show Account / Card Number (1 col width)
         dueCol.classList.add('hidden');
@@ -6305,7 +6349,7 @@ html{scrollbar-gutter:stable}
 
         document.getElementById('acDisplayNameInput').value = card.name;
         document.getElementById('acShortTagInput').value = card.shortTag || card.name.split(' ')[0];
-        document.getElementById('acMaskInput').value = card.mask;
+        document.getElementById('acMaskInput').value = last4Of(card.mask);
         document.getElementById('acDueDayInput').value = card.dueDay || '15th of month';
         document.getElementById('acCycleFrom').value = card.cycleFrom ? String(card.cycleFrom) : '';
         document.getElementById('acCycleTo').value = card.cycleTo ? String(card.cycleTo) : '';
@@ -6340,7 +6384,8 @@ html{scrollbar-gutter:stable}
       openEditBankOrCardModal('BANK', newId, true);
     }
 
-    function openAddCreditCardModal() {
+    function openAddCreditCardModal(byHand) {
+      if (!byHand) { openAddCard(); return; }
       const newId = 'CARD_' + Date.now();
       openEditBankOrCardModal('CARD', newId, true);
     }
@@ -6352,7 +6397,7 @@ html{scrollbar-gutter:stable}
 
       const name = document.getElementById('acDisplayNameInput').value.trim() || (entityType === 'BANK' ? 'Bank Account' : 'Credit Card');
       const shortTag = document.getElementById('acShortTagInput').value.trim() || name.split(' ')[0];
-      const mask = document.getElementById('acMaskInput').value.trim() || 'XX0000';
+      const mask = last4Mask(document.getElementById('acMaskInput').value);
       const dueSel = Number(document.getElementById('acDueDaySel').value) || 15;
       const dueDay = `${recOrdinal(dueSel)} of month`;
       const bal1 = Number(document.getElementById('acBal1Input').value) || 0;
@@ -6400,7 +6445,9 @@ html{scrollbar-gutter:stable}
         if (cc) {
           const before = (!isNew && cc.stmt) ? cardLive(cc) : null;
           { const ft = document.getElementById('acFeeType').value;
-            if (!ft) delete cc.fee;
+            const old = cc.fee && cc.fee.src === 'cat' ? cc.fee : null, val = id => Math.max(0, Number(document.getElementById(id).value) || 0);
+            if (old && old.type === ft && (ft === 'ltf' || (old.amount === val('acFeeAmt') && (old.waiveAt || 0) === (ft === 'waivable' ? val('acFeeWaive') : 0) && document.getElementById('acFeeGst').checked && (!old.month || old.month === val('acFeeMonth'))))) { /* unchanged */ }
+            else if (!ft) delete cc.fee;
             else cc.fee = ft === 'ltf' ? { type: 'ltf' } : { type: ft, amount: Math.max(0, Number(document.getElementById('acFeeAmt').value) || 0), gst: document.getElementById('acFeeGst').checked,
               month: Number(document.getElementById('acFeeMonth').value) || 1, waiveAt: ft === 'waivable' ? Math.max(0, Number(document.getElementById('acFeeWaive').value) || 0) : 0 }; }
           cc.cycleFrom = Number(document.getElementById('acCycleFrom').value) || 0;
@@ -10670,19 +10717,11 @@ html{scrollbar-gutter:stable}
       const { savedAt, ...comparable } = collectAppData();
       return JSON.stringify(comparable);
     }
-    function pftCacheKey() { return pftAuth.user ? `pft_cache_${pftAuth.user.permissionId}` : null; }
-    function pftReadCache(uid) {
-      try { return JSON.parse(localStorage.getItem(`pft_cache_${uid}`) || 'null'); } catch (e) { return null; }
-    }
+    // The copy on this device is encrypted (vault.js). Drive remains the source of truth.
+    async function pftReadCache(uid) { await PftVault.settled(); return PftVault.read(uid); }
     function pftWriteCache(data) {
-      const key = pftCacheKey();
-      if (!key) return;
-      try {
-        localStorage.setItem(key, JSON.stringify({ data, headRev: pftDrive.headRev, dirty: pftDrive.dirty }));
-      } catch (e) {
-        // Device storage full or blocked — Drive remains the source of truth.
-        try { localStorage.removeItem(key); } catch (e2) {}
-      }
+      if (!pftAuth.user) return Promise.resolve(false);
+      return PftVault.write({ data, headRev: pftDrive.headRev, dirty: pftDrive.dirty });
     }
 
     function saveAppDataNow() {
@@ -10721,8 +10760,9 @@ html{scrollbar-gutter:stable}
       if (!el || !('value' in el)) return;
       const isText = el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && ['text', 'search', ''].includes(el.type || ''));
       if (isText && el.id !== 'stmtPasteBox') {
-        const cleaned = pftCleanText(el.value);
+        const safe = cardSafeText(el.value), cleaned = pftCleanText(safe.text);
         if (cleaned !== el.value) el.value = cleaned;
+        if (safe.hit) notify('Card number or CVV removed. This app never keeps them.', 'info', { duration: 5000 });
       }
     }, true);
     window.addEventListener('beforeunload', e => {
@@ -10764,7 +10804,7 @@ html{scrollbar-gutter:stable}
     function pftGate(state, message) {
       const gate = document.getElementById('authGate');
       if (!gate) return;
-      ['setup', 'signin', 'loading'].forEach(s => {
+      ['setup', 'signin', 'loading', 'lock'].forEach(s => {
         const el = document.getElementById(`gate-${s}`);
         if (el) el.classList.toggle('hidden', s !== state);
       });
@@ -10939,19 +10979,24 @@ html{scrollbar-gutter:stable}
     function pftRememberSession() {
       const u = pftAuth.user; if (!u) return;
       try { localStorage.setItem('pft_session', JSON.stringify({ user: { permissionId: u.permissionId, displayName: u.displayName || '', emailAddress: u.emailAddress || '', photoLink: u.photoLink || '' } })); } catch (e) {}
-      try { if (pftTokenValid()) sessionStorage.setItem('pft_token', JSON.stringify({ token: pftAuth.token, expiresAt: pftAuth.expiresAt, gmailOk: !!pftAuth.gmailOk, uid: u.permissionId })); } catch (e) {}
+      if (pftTokenValid() && PftVault.isOpen()) PftVault.sealText({ token: pftAuth.token, expiresAt: pftAuth.expiresAt, gmailOk: !!pftAuth.gmailOk, uid: u.permissionId }).then(t => { if (pftAuth.user) sessionStorage.setItem('pft_token', t); }).catch(() => {});
     }
     function pftForgetSession() { try { localStorage.removeItem('pft_session'); sessionStorage.removeItem('pft_token'); } catch (e) {} }
     async function pftResume() {
       let s = null, tk = null;
-      try { s = JSON.parse(localStorage.getItem('pft_session') || 'null'); tk = JSON.parse(sessionStorage.getItem('pft_token') || 'null'); } catch (e) {}
+      try { s = JSON.parse(localStorage.getItem('pft_session') || 'null'); } catch (e) {}
       if (!s || !s.user || !s.user.permissionId) return false;
+      if (await PftVault.open(s.user.permissionId) === 'locked') {
+        if (await PftLock.ask() === 'forgot') { await PftVault.eraseAll(s.user.permissionId); pftForgetSession(); return false; }
+        pftGate('loading', 'Opening your tracker…');
+      }
+      try { const t = sessionStorage.getItem('pft_token'); tk = t && t[0] !== '{' ? await PftVault.openText(t) : null; } catch (e) {}
       if (tk && tk.token && tk.uid === s.user.permissionId && tk.expiresAt > Date.now() + 60000 && navigator.onLine) {
         pftAuth.token = tk.token; pftAuth.expiresAt = tk.expiresAt; pftAuth.gmailOk = !!tk.gmailOk;
         try { pftGate('loading', 'Opening your Google Drive…'); await pftOpenUserData(s.user); return true; }
         catch (e) { console.warn('resume', e); pftAuth.token = null; pftAuth.expiresAt = 0; }
       }
-      const cache = pftReadCache(s.user.permissionId);
+      const cache = await pftReadCache(s.user.permissionId);
       if (!cache || !pftIsTrackerData(cache.data)) return false;
       pftAuth.user = s.user; activeUserId = 'g' + s.user.permissionId; activeUserEmail = s.user.emailAddress;
       applyAppData(cache.data);
@@ -10965,7 +11010,11 @@ html{scrollbar-gutter:stable}
       activeUserEmail = user.emailAddress;
       try { localStorage.setItem('pft_last_user', JSON.stringify({ name: user.displayName || '', email: user.emailAddress })); } catch (e) {}
 
-      const cache = pftReadCache(user.permissionId);
+      if (await PftVault.open(user.permissionId) === 'locked') {
+        if (await PftLock.ask() === 'forgot') { await PftVault.eraseAll(user.permissionId); await PftVault.open(user.permissionId); }
+        pftGate('loading', 'Opening your Google Drive…');
+      }
+      const cache = await pftReadCache(user.permissionId);
       const hasLocal = cache && pftIsTrackerData(cache.data);
       const found = await pftFindDataFile();
       let isNewUser = false;
@@ -11110,6 +11159,7 @@ html{scrollbar-gutter:stable}
       document.body.classList.remove('is-locked');
       document.getElementById('authGate').classList.add('hidden');
       window.scrollTo({ top: 0, behavior: 'instant' });
+      walletStart();
       setTimeout(plSync, 1200);                       // the saved figures are on screen already; newer ones replace them when the ledger answers
     }
 
@@ -11267,12 +11317,10 @@ html{scrollbar-gutter:stable}
         notify('Saving your latest changes to Drive…', 'info');
         await pftSyncNow();
       }
-      const key = pftCacheKey();
       if (pftDrive.dirty) {
         if (!confirm('Some recent changes could not be uploaded to Google Drive yet.\n\nThey will be kept on this device and uploaded the next time you sign in here. Sign out anyway?')) return;
-      } else if (key) {
-        try { localStorage.removeItem(key); } catch (e) {}
-      }
+        await PftVault.settled();
+      } else await PftVault.eraseCopy(pftAuth.user.permissionId);
       try { localStorage.removeItem('pft_last_user'); } catch (e) {}
       pftForgetSession();
       try { if (window.google && pftAuth.user) google.accounts.id && google.accounts.id.disableAutoSelect && google.accounts.id.disableAutoSelect(); } catch (e) {}
@@ -11633,6 +11681,7 @@ html{scrollbar-gutter:stable}
       document.body.classList.add('is-locked');
       document.getElementById('authGate').classList.remove('hidden');
       if (location.protocol === 'file:') { pftGate('setup'); return; }
+      if (window.top !== window.self) { pftGate('loading', 'For your safety this app does not open inside another page. Open it in its own tab.'); return; }
       pftGate('loading', 'Opening your tracker…');
       let gisErr = null;
       try { await pftLoadGis(); pftInitTokenClient(); } catch (e) { gisErr = e; }
@@ -12109,5 +12158,7 @@ html{scrollbar-gutter:stable}
 
   document.addEventListener('DOMContentLoaded', () => { auroraSync(); dockInit(); kpiFadeInit(); cmdkInit(); dockRoom(); });
   </script>
+  <script src="vault.js?v=88"></script>
+  <script src="wallet.js?v=88"></script>
 </body>
 </html>

@@ -1,8 +1,8 @@
 // Personal Finance Tracker — offline helper.
 // The page itself: the newest copy from the internet, the saved copy when there is no connection.
 // Icons: from the saved copy. Google sign-in, Drive, Gmail, fonts and the text reader always go straight to the internet.
-const CACHE = 'pft-v87';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
+const CACHE = 'pft-v88';
+const SHELL = ['./', './index.html', './vault.js?v=88', './wallet.js?v=88', './wallet.css?v=88', './cards-catalog.json?v=88', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => null)))).then(() => self.skipWaiting()));

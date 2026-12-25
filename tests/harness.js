@@ -41,7 +41,7 @@ const KEY = 'K'.repeat(43);
 async function open(opts = {}) {
   const state = { data: opts.data || fixture(), rev: 1, saves: 0, ledger: opts.ledger || (() => ledgerAnswer()), ledgerDelay: opts.ledgerDelay || 0, ledgerCalls: 0, errors: [], failed: [] };
   if (opts.edit) opts.edit(state.data);
-  const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+  const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
   const srv = http.createServer((q, r) => { const f = path.join(ROOT, q.url.split('?')[0] === '/' ? 'index.html' : q.url.split('?')[0]); fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });
   await new Promise(r => srv.listen(0, r));
   const browser = await chromium.launch();
