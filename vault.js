@@ -4,7 +4,8 @@
 // • The copy is encrypted with AES-256-GCM and kept in the browser's own database (IndexedDB).
 // • With an app lock, the key is itself encrypted with your PIN (PBKDF2, 600,000 rounds) and, if you allow it, with a
 //   secret that only your fingerprint / face / screen lock releases (a passkey with the "prf" extension).
-// • Every wrapped key is wrapped once more with a key this browser never lets out, so a copied file is not enough.
+// • Every wrapped key is wrapped once more with a key the browser does not hand to any page. Without an app lock that is the
+//   only protection, and someone who copies the whole browser profile could get past it: the lock is what makes it strong.
 // • The PIN is never stored. Forget it, and this device's copy is erased; your data stays in your Google Drive.
 // • Full card numbers and CVVs are never kept: see cardSafeText() at the end.
 // =====================================================================================================
@@ -85,7 +86,7 @@ const PftVault = (() => {
 
   function pinProblem(pin) {
     const p = String(pin || '');
-    if (p.length < 6) return 'Use at least 6 digits or letters.';
+    if (p.length < 6) return 'Use at least 6 digits.';
     if (p.length > 64) return 'Use at most 64 characters.';
     if (/^(.)\1+$/.test(p) || '01234567890123456789'.includes(p) || '98765432109876543210'.includes(p) || /^(\d{2,3})\1+$/.test(p)) return 'That PIN is too easy to guess. Choose another.';
     return '';
@@ -260,13 +261,13 @@ const PftLock = (() => {
     const row = (ok, t, s) => `<li class="${ok ? 'ok' : 'no'}"><i>${ok ? '✓' : '!'}</i><div><b>${t}</b><span>${s}</span></div></li>`;
     box.innerHTML = `
       <ul class="sec-list">
-        ${row(can, can ? 'The copy on this device is encrypted' : 'No copy is kept on this device', can ? 'AES-256. It cannot be read by copying the browser’s files.' : 'This browser cannot encrypt it, so your data is read from Google Drive each time.')}
+        ${row(can, can ? 'The copy on this device is encrypted' : 'No copy is kept on this device', can ? (on ? 'AES-256, and only your PIN' + (PftVault.hasBio() ? ' or fingerprint' : '') + ' opens it.' : 'AES-256. Turn on the app lock below, so that only your PIN opens it.') : 'This browser cannot encrypt it, so your data is read from Google Drive each time.')}
         ${row(on, on ? 'App lock is on' : 'App lock is off', on ? `Asks for your PIN${PftVault.hasBio() ? ' or fingerprint' : ''} each time the app opens and after ${PftVault.autoMin()} minute${PftVault.autoMin() === 1 ? '' : 's'} away.` : 'Anyone holding your unlocked phone can open the app.')}
         ${row(true, 'No card numbers or CVVs are kept', 'Only the last 4 digits. A full number or CVV typed anywhere is removed.')}
       </ul>
       ${!can ? '' : !on ? `
       <form class="sec-form" onsubmit="PftLock.save(event)" autocomplete="off">
-        <label for="secPin1">Choose a PIN (6 or more digits or letters)</label><input id="secPin1" type="password" inputmode="numeric" autocomplete="new-password" />
+        <label for="secPin1">Choose a PIN (6 or more digits)</label><input id="secPin1" type="password" inputmode="numeric" autocomplete="new-password" />
         <label for="secPin2">Type it again</label><input id="secPin2" type="password" inputmode="numeric" autocomplete="new-password" />
         <p id="secError" class="sec-err hidden" role="alert"></p>
         <button id="secSave" class="btn-blue">Turn on the app lock</button>
