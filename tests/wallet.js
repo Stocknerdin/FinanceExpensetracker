@@ -37,6 +37,8 @@ module.exports = async ok => {
   await ev(() => { creditCards[0].ltfYou = true; walletFee(creditCards[0]); }); ok(await ev(() => cardFeeStatus(creditCards[0]).kind === 'ltf'), '“the bank gave it to me free” makes it lifetime free'); await ev(() => { delete creditCards[0].ltfYou; walletFee(creditCards[0]); });
   await ev(() => { openEditBankOrCardModal('CARD', 'C1'); }); await p.click('#accountCardEditModal button:has-text("Save")'); ok(await ev(() => creditCards[0].fee.src === 'cat'), 'saving the edit form without touching the fee keeps it up to date from the list');
 
+  // ---- fees compared with the banks' own documents
+  const F = await ev(() => { const all = FEES_CHECKED.flatMap(b => Object.keys(b.c)); return { n: all.length, off: all.filter(x => !CardCat.get(x) || !feeChecked(CardCat.get(x))) }; }); ok(F.n === 50 && F.off.every(x => x === 'kotak-indianoil'), `${F.n} fees agree with the banks’ documents (IndianOil Kotak changes on 1 Jan 2027)`, F.off.join());
   // ---- rewards: Oct (900 + 500 = 1,400, limit 1,200) + Flipkart 2,000 at 1.5% = 30; Nov Zara 200, fuel 0, medicine 15; Dec 500 → 1,945
   let r = await ev(() => cardRewards(creditCards[1], '2026-10-01', '2026-12-18')); ok(near(r.val, 1945) && near(r.lost, 200), 'HSBC Live+: the monthly limit is shared, Flipkart is left out of the 10%', JSON.stringify([r.val, r.lost]));
   // Coral: 0.5% on 60,000 + 70,000 − 5,000 dining = 625; bills 0.25% on 30,000 = 75; tax 0.5% on 20,000 = 100; rent none → 800 rupees = 3,200 points at 25 paise
@@ -61,6 +63,9 @@ module.exports = async ok => {
   await p.waitForFunction(() => pftSaveState === 'saved' && !pftDrive.dirty, null, { timeout: 15000 }); await a.enter(); await ev(() => switchTab('banks')); await p.waitForFunction(() => CardCat.ready()); ok(await ev(() => creditCards.some(c => c.catKey === 'sbi-cashback' && c.openedOn === '2026-01-15')), 'it is there after a reload');
   ok(await p.locator('#walletBody .wl-card').count() === n + 2, 'every card is in the wallet'); await a.shot('wallet');
   ok(!state.errors.length, 'no script errors', state.errors.join(' | ')); await a.close();
+
+  // ---- what Kotak announced for 1 January 2027 starts on that day by itself
+  { const j = await open({ edit: d => { Object.assign(d.creditCards[0], { catKey: 'kotak-indianoil', openedOn: '2025-04-01' }); } }), q = j.page; await q.waitForFunction(() => CardCat.ready() && creditCards[0].fee); const before = await q.evaluate(() => creditCards[0].fee.waiveAt); await q.clock.setFixedTime(new Date('2027-01-02T10:00:00+05:30')); await j.enter(); await q.waitForFunction(() => CardCat.ready() && creditCards[0].fee); const now = await q.evaluate(() => [creditCards[0].fee.waiveAt, !!feeChecked(catOf(creditCards[0]))]); ok(before === 50000 && now[0] === 150000 && now[1], 'IndianOil Kotak: ₹50,000 until 31 Dec, ₹1,50,000 from 1 Jan 2027', JSON.stringify([before, now])); await j.close(); }
 
   // ---- a phone, in both looks
   for (const light of [false, true]) { const m = await open({ light, viewport: { width: 360, height: 740 }, edit: d => { d.creditCards[0].catKey = 'hdfc-regalia-gold'; d.creditCards[1].catKey = 'axis-magnus'; } }), q = m.page; await q.evaluate(() => switchTab('banks')); await q.waitForFunction(() => CardCat.ready()); const wide = [];

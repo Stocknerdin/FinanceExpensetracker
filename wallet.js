@@ -59,10 +59,25 @@ const WAIVER_RULES = [
   { match: k => k.k === 'axis-flipkart', ex: ['rent', 'wallet'], on: '2026-12-25', src: 'https://www.axis.bank.in/cards/credit-card/flipkart-axisbank-credit-card', by: 'Axis Bank’s page for this card' }
 ];
 
+// Yearly fee before GST and the spending that waives it, compared by hand with the banks' own documents. The card list agreed on every one.
+// If the list later says something else, the card simply shows as "not checked" until someone compares it again.
+const FEES_CHECKED = [
+  { on: '2026-12-25', by: 'HDFC Bank’s fee page', src: 'https://www.hdfcbank.com/personal/pay/cards/credit-cards/credit-card-fee-waiver-condition', c: { 'hdfc-regalia-gold': [2500, 4e5], 'hdfc-diners-privilege': [1000, 3e5], 'hdfc-millennia': [1000, 1e5], 'hdfc-indianoil': [500, 5e4], 'hdfc-irctc': [500, 1.5e5], 'hdfc-swiggy-orange': [500, 1.5e5], 'hdfc-swiggy-blck': [1000, 2e5], 'hdfc-tata-neu-plus': [499, 1e5], 'hdfc-tata-neu-infinity': [1499, 3e5], 'hdfc-shoppers-stop': [299, 0], 'hdfc-shoppers-stop-black': [4500, 0], 'hdfc-marriott-bonvoy': [3000, 0], 'hdfc-diners-black': [10000, 8e5], 'hdfc-infinia': [12500, 1e6], 'hdfc-freedom': [500, 5e4], 'hdfc-moneyback-plus': [500, 5e4] } },
+  { on: '2026-12-25', by: 'ICICI Bank’s card terms', src: 'https://www.icici.bank.in/managed-assets/docs/personal/cards/mitc_cc.pdf', c: { 'icici-coral': [500, 1.5e5], 'icici-rubyx': [2000, 3e5], 'icici-sapphiro': [3500, 6e5], 'icici-emeralde': [12000, 1e6], 'icici-platinum': [0, 0], 'icici-amazon-pay': [0, 0], 'icici-expressions': [499, 1.5e5], 'icici-hpcl-coral': [199, 5e4], 'icici-hpcl-super-saver': [500, 1.5e5], 'icici-mmt': [999, 3e5], 'icici-adani-signature': [5000, 6e5], 'icici-adani-platinum': [750, 3e5], 'icici-emirates-emeralde': [10000, 0], 'icici-emirates-sapphiro': [5000, 0], 'icici-emirates-rubyx': [1000, 0], 'icici-emeralde-private': [12499, 1e6], 'icici-times-black': [20000, 2.5e6] } },
+  { on: '2026-12-25', by: 'Kotak’s schedule of charges', src: 'https://www.kotak.bank.in/content/dam/Kotak/files/english-rcas.pdf', c: { 'kotak-811': [0, 0], 'kotak-air': [999, 2.5e5], 'kotak-air-plus-prime': [3000, 4e5], 'kotak-cashback-plus-prime': [750, 2e5], 'kotak-indianoil': [449, 1.5e5], 'kotak-indigo': [1500, 0], 'kotak-indigo-premium': [3000, 0], 'kotak-league-platinum': [499, 5e4], 'kotak-pvr-inox': [499, 0], 'kotak-upi-rupay': [0, 0], 'kotak-white': [3000, 5e5], 'kotak-white-reserve': [12500, 1e6], 'kotak-zen-signature': [1500, 1.5e5] } },
+  { on: '2026-12-25', by: 'Axis Bank’s page for this card', src: 'https://www.axis.bank.in/cards/credit-card/flipkart-axisbank-credit-card', c: { 'axis-flipkart': [500, 3.5e5] } },
+  { on: '2026-12-25', by: 'Axis Bank’s page for this card', src: 'https://www.axis.bank.in/cards/credit-card/airtel-axis-bank-credit-card', c: { 'axis-airtel': [500, 2e5] } },
+  { on: '2026-12-25', by: 'HSBC’s page for this card', src: 'https://www.hsbc.co.in/credit-cards/products/live-plus/', c: { 'hsbc-live-plus': [999, 2e5] } },
+  { on: '2026-12-25', by: 'HSBC’s card terms', src: 'https://www.hsbc.co.in/content/dam/hsbc/in/documents/most-important-terms-and-conditions.pdf', c: { 'hsbc-travelone': [4999, 8e5] } }
+];
+const feeChecked = k => FEES_CHECKED.find(b => b.c[k.k] && b.c[k.k][0] === k.af && b.c[k.k][1] === k.fw) || null;
+// Announced by the bank, not yet in force when the list was made: [from, fee, waiver]
+const FEE_FROM = { 'kotak-indianoil': ['2027-01-01', 449, 1.5e5] };
+
 // ---------- the list on this device ----------
 const CardCat = (() => {
   let data = null, map = new Map(), loading = null, meta = { at: 0, chAt: 0 };
-  function use(d) { data = d; map = new Map(d.cards.map(c => [c.k, c])); }
+  function use(d) { data = d; map = new Map(d.cards.map(c => [c.k, c])); Object.entries(FEE_FROM).forEach(([k, [from, af, fw]]) => { const c = map.get(k); if (c && todayStr() >= from && (c.lv || '') < from) { c.af = af; c.fw = fw; } }); }
   async function load() {
     if (data) return data;
     return loading || (loading = (async () => {
@@ -436,6 +451,7 @@ function sheetFee(c, k) {
   if (mine) h += `<p class="wl-p">${differs ? `You entered this fee yourself. The card list says: ${feeText(k)}.` : 'You entered this fee yourself.'} <button class="wl-a" onclick="wUseList()">Use the card list instead</button></p>`;
   if (!k.ltf && k.af) h += `<h4>About your card</h4><label for="wsOpen" class="wl-lab">Date you got it</label><input id="wsOpen" class="wl-in" type="date" max="${todayStr()}" value="${wEsc(c.openedOn || '')}" onchange="wSet('openedOn',this.value)" /><label class="wl-check"><input type="checkbox" ${c.ltfYou ? 'checked' : ''} onchange="wSet('ltfYou',this.checked)" /> The bank gave me this card lifetime free</label>`;
   if (s && s.last && !s.last.waived) h += `<p class="wl-p">The card year that ended on ${wDay(s.last.end)} fell short, so its fee may be on your next bill.</p>`;
+  const ck = feeChecked(k); h += `<p class="wl-src">${ck ? `✓ Fee and waiver agree with ${wLink(ck.src, ck.by)}, checked on ${wDay(ck.on)}.` : 'This fee has not been compared with the bank’s own document.'}</p>`;
   return h + `<h4>Other charges</h4>${k.jf ? wRow('Joining fee', formatINR(k.jf) + ' + GST') : ''}${k.fx != null ? wRow('Spending in another currency', `${k.fx}% + GST`) : ''}${k.apr != null ? wRow('Interest if you pay late', `${k.apr}% a month`) : ''}<p class="wl-src">Card facts from ${wLink('https://cardadvisor.in/cards/' + k.k, 'CardAdvisor')}, last changed ${wDay(k.lv)}.${k.gone ? ' It is no longer in the list, so these are the last known facts: check them with your bank.' : ''} <button class="wl-a" onclick="closeModal('cardSheetModal');openAddCard('${c.id}')">This is not my card</button></p>`;
 }
 function wRule(x) {
