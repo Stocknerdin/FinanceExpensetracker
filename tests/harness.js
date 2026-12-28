@@ -41,7 +41,7 @@ const KEY = 'K'.repeat(43);
 async function open(opts = {}) {
   const state = { data: opts.data || fixture(), rev: 1, saves: 0, ledger: opts.ledger || (() => ledgerAnswer()), ledgerDelay: opts.ledgerDelay || 0, ledgerCalls: 0, errors: [], failed: [] };
   if (opts.edit) opts.edit(state.data);
-  const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
+  const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
   const srv = http.createServer((q, r) => { const f = path.join(ROOT, q.url.split('?')[0] === '/' ? 'index.html' : q.url.split('?')[0]); fs.readFile(f, (e, b) => { r.writeHead(e ? 404 : 200, { 'Content-Type': TYPES[path.extname(f)] || 'application/octet-stream' }); r.end(b); }); });
   await new Promise(r => srv.listen(0, r));
   const browser = await chromium.launch();
@@ -53,6 +53,8 @@ async function open(opts = {}) {
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
     if (u.href.includes('accounts.google.com/gsi/client')) return route.fulfill({ contentType: 'text/javascript', body: `window.google={accounts:{oauth2:{initTokenClient(c){return{requestAccessToken(o){setTimeout(()=>c.callback({access_token:'tok',expires_in:3600,scope:(o&&o.scope)||c.scope}),5)}}},hasGrantedAllScopes(){return true},hasGrantedAnyScope(){return true},revoke(){}}}};` });
     if (u.hostname === 'portfolio-ledger-ag2p.onrender.com') { state.ledgerCalls++; if (state.ledgerDelay) await new Promise(r => setTimeout(r, state.ledgerDelay)); const a = state.ledger(); return a ? json(a) : json({ error: 'down' }, 503); }
+    if (u.hostname === 'cardadvisor.in' && opts.cardSite) { state.cardCalls = (state.cardCalls || []).concat(u.href); const x = opts.cardSite(u.pathname); return x ? json(x) : json({}, 500); }
+    if (u.hostname === 'www.googleapis.com' && u.pathname.startsWith('/gmail/')) { const L = opts.mails || [], id = u.pathname.split('/messages/')[1]; if (!id) state.gmailQuery = u.searchParams.get('q'); return json(id ? L.find(m => m.id === id) : { messages: L.map(m => ({ id: m.id })) }); }
     if (u.hostname === 'www.googleapis.com') {
       const file = () => ({ id: 'f1', name: 'finance-tracker-data.json', parents: ['p1'], headRevisionId: 'r' + state.rev, modifiedTime: '2026-12-17T10:00:00Z', trashed: false });
       if (u.pathname.endsWith('/about')) return json({ user: { displayName: 'Test User', emailAddress: 'test.user@example.com', permissionId: '1001' } });
