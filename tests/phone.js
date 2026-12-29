@@ -22,6 +22,15 @@ module.exports = async ok => {
 
   eq(await p.evaluate(() => { phGo('home'); phCal(0); const t = document.querySelector('.ph-sheet').innerText, dots = s => document.querySelectorAll('.ph-cal i' + s).length, out = [dots('.late'), dots('.due'), dots('.paid'), /1 late/.test(t)]; phCal(1); out.push(dots('.due') >= 1); phClose(); return out; }), [1, 2, 1, true, true], 'the bills calendar shows what is to pay, late and paid');
 
+  eq(await p.evaluate(() => {
+    phGo('home'); const bad = [], lab = () => document.querySelector('.ph-arr').parentElement.innerText.split('\n')[0], box = () => document.querySelector('.ph-tags').parentElement.innerText, arr = i => document.querySelectorAll('.ph-arr button')[i], top = () => document.querySelector('.ph-big').innerText, t0 = top(), rows = getMonthRows(true);
+    if (lab() !== 'December so far' || !arr(1).disabled) bad.push('start ' + lab());
+    for (const [ym, name] of [['2026-11', 'November 2026'], ['2026-10', 'October 2026']]) { arr(0).click(); const r = rows.find(x => x.ym === ym); if (lab() !== name) bad.push(lab()); [r.exp, r.inc, r.inv].forEach(v => { if (!box().includes(formatINR(v))) bad.push(ym + ' ' + formatINR(v)); }); }
+    if (!/Sep 2026/.test(box())) bad.push('compared with the month before'); if (top() !== t0) bad.push('balance moved');
+    document.querySelector('.ph-tags').parentElement.click(); if (Ph.tab !== 'spend' || Ph.ym !== '2026-10') bad.push('opens that month'); phPick('2026-12'); phGo('home');
+    phHomeMonth(rows[0].ym); if (!arr(0).disabled) bad.push('before the first month'); phHomeMonth('2026-12'); if (lab() !== 'December so far') bad.push('back'); return bad;
+  }), [], 'Home: the month box can go back and forward, the rest stays today’s');
+
   // one quick expense, by hand
   const n0 = await p.evaluate(() => [transactions.length, bankAccounts[0].balance]);
   await p.click('.ph-plus'); await p.click('.ph-save'); ok(/Enter an amount/.test(await p.innerText('#phErr')), 'an empty amount is refused');

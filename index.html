@@ -1653,6 +1653,7 @@ html[data-mode=light] #phone{--bg:#F0F1F5;--card:#fff;--line:#DDE0EA;--ink:#1F28
 #phone svg.ph-ln{display:block;width:100%;height:120px;margin-top:10px;overflow:visible}.ph-ax{display:flex;justify-content:space-between}
 #phone sup{font-size:.72em;line-height:0;vertical-align:.2em;margin-right:1px;font-weight:500}#phone .ph-big sup{font-size:.55em;vertical-align:.5em;margin-right:2px}
 #phone .ph-lab{display:flex;align-items:center;gap:8px;margin:10px 2px -3px;font-size:15.5px;font-weight:500;color:var(--soft)}.ph-lab svg.i{width:18px!important;height:18px!important}#phone .ph-lab button{margin-left:auto;color:var(--ink);font-size:14px;font-weight:600;padding:6px 0}
+.ph-arr{margin-left:auto;display:flex;gap:4px}#phone .ph-arr button{margin:0;width:44px;height:36px;padding:0;text-align:center;font-size:24px;line-height:1;font-weight:500;border-radius:10px}#phone .ph-arr button:disabled{opacity:.25}
 .ph-tot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}#phone svg.ph-spark{width:84px;height:40px;flex:none;overflow:visible}
 .ph-accs{display:flex;flex-wrap:wrap;gap:8px;margin-top:11px;padding-top:12px;border-top:1px solid var(--line)}#phone .ph-accs button{display:flex;align-items:center;gap:7px;background:var(--field);border-radius:99px;padding:5px 12px 5px 5px;font-size:14.5px;font-weight:500;color:var(--soft);min-height:36px}
 .ph-b{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;color:#fff;font-size:12.5px;font-weight:600}.ph-b.sq{border-radius:7px;width:34px;height:26px}.ph-b.lg{width:36px;height:36px;font-size:16px}.ph-b.logo{background:#fff;box-shadow:0 0 0 1px rgba(31,40,75,.12)}.ph-b img{display:block;width:70%;height:70%;object-fit:contain}.ph-b.sq img{width:62%;height:80%}
@@ -12437,8 +12438,8 @@ body.ph-on #toastStack{bottom:calc(92px + env(safe-area-inset-bottom))}
     return '';
   }
   function phHome() {
-    const items = getUpcomingBills(30), left = phLeft(items), cur = currentYm(), c = phCompare('M', cur), cats = phCats('M:' + cur, c.exp).filter(x => x.cat).slice(0, 2), mails = gmWaitingNow().length, now = phRows().find(r => r.ym === cur) || { inc: 0, exp: 0, inv: 0 };
-    const month = PFT_MONTH_NAMES[Number(cur.slice(5)) - 1];
+    const items = getUpcomingBills(30), left = phLeft(items), cur = currentYm(), first = (phRows()[0] || {}).ym || cur, ym = Ph.hm && Ph.hm >= first && Ph.hm <= cur ? Ph.hm : cur, c = phCompare('M', ym), cats = phCats('M:' + ym, c.exp).filter(x => x.cat).slice(0, 2), mails = gmWaitingNow().length, now = phRows().find(r => r.ym === ym) || { inc: 0, exp: 0, inv: 0 };
+    const month = PFT_MONTH_NAMES[Number(ym.slice(5)) - 1], arrow = (n, sign, l, off) => `<button type="button" aria-label="${l}" ${off ? 'disabled' : ''} onclick="phHomeMonth('${addMonths(ym, n)}')">${sign}</button>`;
     const bill = i => { const n = phDaysTo(i.due); return `<div class="ph-row"><div class="ph-l"><div class="ph-date ${n < 0 ? 'late' : ''}"><b>${i.due.getDate()}</b><small>${PFT_MONTHS[i.due.getMonth()]}</small></div><div><p>${phE(i.title)}</p><small class="${n < 0 ? 'r' : n <= 5 ? 'w' : ''}">${phWhen(n)}</small></div></div><strong>${phM(i.amt)}</strong></div>`; };
     return `${phLab('rupee', 'Total balance')}
       <div class="ph-card"><div class="ph-tot"><h1 class="ph-big ${phBankTotal() < 0 ? 'r' : ''}">${phM(phBankTotal())}</h1>${phSpark(phBankLine())}</div>
@@ -12446,11 +12447,12 @@ body.ph-on #toastStack{bottom:calc(92px + env(safe-area-inset-bottom))}
         <div class="ph-two"><div><small>Cards to pay</small><strong class="${phCardDue() > 0.5 ? 'r' : ''}">${phM(phCardDue())}</strong></div><div><small>Left after all bills</small><strong class="${left < 0 ? 'r' : 'g'}">${phM(left)}</strong></div></div></div>
       ${phLab('bill', 'Next bills', items.length ? '<button type="button" onclick="phCal()">Calendar</button>' : '')}
       <div class="ph-card" style="padding-top:5px;padding-bottom:5px">${items.length ? items.slice(0, 4).map(bill).join('') + (items.length > 4 ? `<small style="padding:6px 0">and ${items.length - 4} more in the next 30 days</small>` : '') : '<p style="padding:8px 0">No bills in the next 30 days.</p>'}</div>
-      ${phLab('month', `${month} so far`)}
-      <button type="button" class="ph-card" onclick="phGo('spend')"><p class="ph-say">${c.exp > 0.5 ? `You spent <b>${phM(c.exp)}</b>${cats.length ? `, mostly on ${cats.map(x => phE(x.name)).join(' and ')}` : ''}.${c.was !== undefined ? ` That is ${phDiff(c, 'M', '.').replace(/^The/, 'the')}` : ''}` : 'Nothing spent yet this month.'}</p>
+      ${phLab('month', ym === cur ? `${month} so far` : `${month} ${ym.slice(0, 4)}`, `<div class="ph-arr">${arrow(-1, '‹', 'Earlier month', ym <= first)}${arrow(1, '›', 'Later month', ym >= cur)}</div>`)}
+      <button type="button" class="ph-card" onclick="Ph.by = 'M'; Ph.ym = '${ym}'; phGo('spend')"><p class="ph-say">${c.exp > 0.5 ? `You spent <b>${phM(c.exp)}</b>${cats.length ? `, mostly on ${cats.map(x => phE(x.name)).join(' and ')}` : ''}.${c.was !== undefined ? ` That is ${phDiff(c, 'M', '.').replace(/^The/, 'the')}` : ''}` : ym === cur ? 'Nothing spent yet this month.' : `Nothing spent in ${month}.`}</p>
         <div class="ph-tags"><div><small>Came in</small><strong class="g">${phM(now.inc)}</strong></div><div><small>Invested</small><strong>${phM(now.inv)}</strong></div><div><small>Went out</small><strong class="r">${phM(now.exp)}</strong></div></div></button>
       ${mails ? `<div class="ph-note">${mails} email${mails === 1 ? '' : 's'} to review on your computer</div>` : ''}`;
   }
+  function phHomeMonth(ym) { Ph.hm = ym === currentYm() ? '' : ym; phDraw(); }                    // only this box moves; balances and bills are always today's
   // the bills on a calendar: this month and the next. Paid ones come from the ledger.
   function phCal(k) {
     const ym = addMonths(currentYm(), k ? 1 : 0), [Y, M] = ym.split('-').map(Number), days = new Date(Y, M, 0).getDate(), lead = new Date(Y, M - 1, 1).getDay(), today = todayStr(), on = {}, put = (d, z) => { if (d.slice(0, 7) === ym) (on[d] = on[d] || []).push(z); };
