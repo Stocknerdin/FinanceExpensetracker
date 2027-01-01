@@ -9,3 +9,4 @@ finance_tracker_backup*
 *.xls
 *.pdf
 .env*
+node_modules/

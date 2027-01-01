@@ -1,8 +1,8 @@
 // Personal Finance Tracker — offline helper.
 // The page itself: the newest copy from the internet, the saved copy when there is no connection.
-// Icons: from the saved copy. Google sign-in, Drive, Gmail, fonts and the text reader always go straight to the internet.
-const CACHE = 'pft-v2.3';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
+// Icons and the PDF reader: from the saved copy. Google sign-in, Drive, Gmail, fonts and the text reader always go straight to the internet.
+const CACHE = 'pft-v2.4';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png', './pdf.js', './pdf.worker.js'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(SHELL.map(u => c.add(u).catch(() => null)))).then(() => self.skipWaiting()));
@@ -23,4 +23,9 @@ self.addEventListener('fetch', e => {
     return;
   }
   e.respondWith(caches.match(req).then(m => m || fetch(req)));
+});
+// a bill reminder was tapped: bring the tracker to the front
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window' }).then(w => w[0] ? w[0].focus() : self.clients.openWindow('./')));
 });
