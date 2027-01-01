@@ -18,4 +18,10 @@ jobs:
           node-version: 22
       - run: npm install --no-save --no-package-lock playwright@1.63.0
       - run: npx playwright install --with-deps chromium
+      # the tests block the internet, so the app's own font must be on the machine: several of them measure text
+      - run: |
+          sudo apt-get install -y fonts-inter fonts-jetbrains-mono fonts-noto-color-emoji
+          mkdir -p ~/.config/fontconfig
+          printf '<fontconfig>%s</fontconfig>' "$(for f in sans-serif system-ui; do printf '<alias binding="strong"><family>%s</family><prefer><family>Inter</family></prefer></alias>' $f; done)" > ~/.config/fontconfig/fonts.conf
+          fc-cache -f && fc-match sans-serif
       - run: node tests/run.js
